@@ -59,6 +59,14 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install meson mako pyyaml ninja
 
+      - name: Build Newer wayland-protocols
+        run: |
+          cd /tmp
+          git clone --depth 1 --branch 1.41 https://gitlab.freedesktop.org/wayland/wayland-protocols.git
+          cd wayland-protocols
+          meson setup build --prefix=/usr
+          sudo ninja -C build install
+
       - name: Download Android NDK
         run: |
           cd /tmp
