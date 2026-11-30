@@ -82,12 +82,8 @@ jobs:
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
 
-      - name: Create Android Cross File
+      - name: Create Native File for Host Tools
         run: |
-          NDK_ROOT=$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64
-          TOOLCHAIN=$NDK_ROOT/bin
-          SYSROOT=$NDK_ROOT/sysroot
-
           cat > /tmp/native.ini << 'EOF'
           [binaries]
           pkg-config = '/usr/bin/pkg-config'
@@ -96,6 +92,12 @@ jobs:
           [built-in options]
           pkg_config_path = '/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig'
           EOF
+
+      - name: Create Android Cross File
+        run: |
+          NDK_ROOT=$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64
+          TOOLCHAIN=$NDK_ROOT/bin
+          SYSROOT=$NDK_ROOT/sysroot
 
           mkdir -p /tmp/termux-pkgconfig
           cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
@@ -172,6 +174,7 @@ jobs:
 
           meson setup build \
             --cross-file /tmp/android-cross.ini \
+            --native-file /tmp/native.ini \
             -Dcpp_rtti=false \
             -Dopengl=false \
             -Dgbm=disabled \
@@ -180,7 +183,7 @@ jobs:
             -Dxmlconfig=disabled \
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
-            -Dplatforms=x11 \
+            -Dplatforms=wayland,x11 \
             --prefix=/data/data/com.termux/files/usr
 
       - name: Build
