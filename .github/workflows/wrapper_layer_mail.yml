@@ -88,6 +88,20 @@ jobs:
           TOOLCHAIN=$NDK_ROOT/bin
           SYSROOT=$NDK_ROOT/sysroot
 
+          cat > /tmp/native.ini << 'EOF'
+          [binaries]
+          pkg-config = '/usr/bin/pkg-config'
+          wayland-scanner = '/usr/bin/wayland-scanner'
+
+          [built-in options]
+          pkg_config_path = '/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig'
+          EOF
+
+          mkdir -p /tmp/termux-pkgconfig
+          cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
+          cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
+          sed -i "s|/data/data/com.termux/files/usr|$TERMUX_PREFIX|g" /tmp/termux-pkgconfig/*.pc
+
           cat > /tmp/android-cross.ini << EOF
           [host_machine]
           system = 'android'
