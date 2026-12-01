@@ -103,11 +103,11 @@ jobs:
         run: |
           cat > /tmp/native.ini << 'EOF'
           [binaries]
-          // pkg-config = '/usr/bin/pkg-config'
-          wayland-scanner = '$RUNTIME_PATH/bin/wayland-scanner'
+          pkg-config = '/usr/bin/pkg-config'
+          wayland-scanner = '/usr/bin/wayland-scanner'
 
           [built-in options]
-          pkg_config_path = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
+          pkg_config_path = '/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig'
           EOF
 
       - name: Create Android Cross File
@@ -115,6 +115,11 @@ jobs:
           NDK_ROOT=$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64
           TOOLCHAIN=$NDK_ROOT/bin
           SYSROOT=$NDK_ROOT/sysroot
+
+          mkdir -p /tmp/termux-pkgconfig
+          cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
+          cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
+          sed -i "s|/data/data/com.termux/files/usr|$TERMUX_PREFIX|g" /tmp/termux-pkgconfig/*.pc
 
           cat > /tmp/android-cross.ini << EOF
           [host_machine]
