@@ -59,6 +59,10 @@ jobs:
             libdrm-dev \
             zlib1g-dev \
             libzstd-dev \
+            libwayland-dev \
+            wayland-protocols \
+            libwayland-bin \
+            libxkbcommon-dev \
             glslang-tools
 
           python -m pip install --upgrade pip
