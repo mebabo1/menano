@@ -100,7 +100,7 @@ jobs:
           cat > /tmp/native.ini << 'EOF'
           [binaries]
           // pkg-config = '/usr/bin/pkg-config'
-          wayland-scanner = '$GITHUB_ENV/bin/wayland-scanner'
+          wayland-scanner = '$RUNTIME_PATH/bin/wayland-scanner'
 
           [built-in options]
           pkg_config_path = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
