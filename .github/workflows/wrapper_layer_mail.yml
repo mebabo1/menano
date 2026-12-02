@@ -172,19 +172,10 @@ jobs:
       - name: Configure Mesa
         run: |
           mkdir -p ../patches
-          curl -fsSL "https://api.github.com/repos/xodiosx/mesa/contents/patches?ref=main" \
-            | python3 -c '
-          import json, os, sys, urllib.request
-
-          items = json.load(sys.stdin)
-          target_dir = os.path.abspath("../patches")
-          for item in items:
-              name = item.get("name", "")
-              url = item.get("download_url")
-              if item.get("type") == "file" and name.endswith(".patch") and url:
-                  urllib.request.urlretrieve(url, os.path.join(target_dir, name))
-                  print("Downloaded:", name)
-          '
+          curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0001-disable-android-detection.patch" -o ../patches/0001-disable-android-detection.patch
+          curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0002-vulkan-x11-disable-immediate-mode.patch" -o ../patches/0002-vulkan-x11-disable-immediate-mode.patch
+          curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0003-include-timespec.h.patch" -o ../patches/0003-include-timespec.h.patch
+          ls -lh ../patches
           cd mesa-src
           for p in ../patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
           export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig"
