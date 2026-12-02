@@ -172,7 +172,7 @@ jobs:
       - name: Configure Mesa
         run: |
           cd mesa-src
-
+          for p in ../patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
           export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig"
           export PKG_CONFIG_LIBDIR="$TERMUX_PREFIX/lib/pkgconfig"
           export PKG_CONFIG_SYSROOT_DIR="$TERMUX_SYSROOT"
