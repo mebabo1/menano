@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build-wrapper:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
 
     env:
       ANDROID_NDK_VERSION: r27
@@ -22,8 +22,7 @@ jobs:
       - name: Clone Mesa Wrapper
         run: |
           git clone --depth 1 \
-            --branch wrapper-25 \
-            https://gitlab.freedesktop.org/Pipetto-crypto/mesa.git \
+            https://github.com/xodiosx/mesa.git \
             mesa-src
 
       - name: Fix meson option file names
