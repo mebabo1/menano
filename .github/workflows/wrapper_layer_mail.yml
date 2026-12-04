@@ -117,10 +117,10 @@ jobs:
           TOOLCHAIN=$NDK_ROOT/bin
           SYSROOT=$NDK_ROOT/sysroot
 
-          // mkdir -p /tmp/termux-pkgconfig
-          // cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
-          // cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
-          // sed -i "s|/data/data/com.termux/files/usr|$TERMUX_PREFIX|g" /tmp/termux-pkgconfig/*.pc
+          # mkdir -p /tmp/termux-pkgconfig
+          # cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
+          # cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
+          # sed -i "s|/data/data/com.termux/files/usr|$TERMUX_PREFIX|g" /tmp/termux-pkgconfig/*.pc
 
           cat > /tmp/android-cross.ini << EOF
           [host_machine]
