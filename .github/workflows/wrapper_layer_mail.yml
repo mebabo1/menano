@@ -103,7 +103,7 @@ jobs:
         run: |
           cat > /tmp/native.ini << 'EOF'
           [binaries]
-          pkg-config = '$TERMUX_PREFIX/lib/pkgconfig'
+          pkgconfig = '$TERMUX_PREFIX/lib/pkgconfig'
           wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'
 
       - name: Create Android Cross File
