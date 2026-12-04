@@ -201,7 +201,8 @@ jobs:
 
       - name: Configure Mesa
         run: |
-          # "$GITHUB_WORKSPACE/patches"
+
+          # ls "$GITHUB_WORKSPACE/patches"
           # curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0001-disable-android-detection.patch" -o "$GITHUB_WORKSPACE/patches/0001-disable-android-detection.patch"
           # curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0002-vulkan-x11-disable-immediate-mode.patch" -o "$GITHUB_WORKSPACE/patches/0002-vulkan-x11-disable-immediate-mode.patch"
           # curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0003-include-timespec.h.patch" -o "$GITHUB_WORKSPACE/patches/0003-include-timespec.h.patch"
