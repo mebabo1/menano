@@ -108,7 +108,7 @@ jobs:
           wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'
           
           [built-in options]
-          pkg_config_path = '/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig'
+          pkg_config_path = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
           EOF
       
       - name: Create Android Cross File
