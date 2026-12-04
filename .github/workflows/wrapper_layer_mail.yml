@@ -201,13 +201,14 @@ jobs:
 
       - name: Configure Mesa
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/patches"
-          curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0001-disable-android-detection.patch" -o "$GITHUB_WORKSPACE/patches/0001-disable-android-detection.patch"
-          curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0002-vulkan-x11-disable-immediate-mode.patch" -o "$GITHUB_WORKSPACE/patches/0002-vulkan-x11-disable-immediate-mode.patch"
+          # mkdir -p "$GITHUB_WORKSPACE/patches"
+          # curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0001-disable-android-detection.patch" -o "$GITHUB_WORKSPACE/patches/0001-disable-android-detection.patch"
+          # curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0002-vulkan-x11-disable-immediate-mode.patch" -o "$GITHUB_WORKSPACE/patches/0002-vulkan-x11-disable-immediate-mode.patch"
           # curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0003-include-timespec.h.patch" -o "$GITHUB_WORKSPACE/patches/0003-include-timespec.h.patch"
-          ls -lh "$GITHUB_WORKSPACE/patches"
+          # ls -lh "$GITHUB_WORKSPACE/patches"
+          
           cd mesa-src
-          for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
+          # for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
           export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig"
           export PKG_CONFIG_LIBDIR="$TERMUX_PREFIX/lib/pkgconfig"
           export PKG_CONFIG_SYSROOT_DIR="$TERMUX_SYSROOT"
