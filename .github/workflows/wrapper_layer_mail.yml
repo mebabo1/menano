@@ -104,7 +104,7 @@ jobs:
         run: |
           cat > /tmp/native.ini << 'EOF'
           [binaries]
-          pkg-config = '$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/lib/pkgconfig'
+          pkg-config = '$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/pkg-config'
           wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'
           
           [built-in options]
