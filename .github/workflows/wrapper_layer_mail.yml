@@ -22,7 +22,8 @@ jobs:
       - name: Clone Mesa Wrapper
         run: |
           git clone --depth 1 \
-            https://github.com/xodiosx/mesa.git \
+            --branch wrapper-25 \
+            https://gitlab.freedesktop.org/Pipetto-crypto/mesa.git \
             mesa-src
 
       - name: Fix meson option file names
