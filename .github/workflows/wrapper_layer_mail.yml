@@ -104,7 +104,8 @@ jobs:
           cat > /tmp/native.ini << 'EOF'
           [binaries]
           pkg-config = '/usr/bin/pkg-config'
-          wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'
+          wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'        
+          EOF
       
       - name: Create Android Cross File
         run: |
