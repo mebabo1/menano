@@ -105,6 +105,7 @@ jobs:
           [binaries]
           pkgconfig = '$TERMUX_PREFIX/lib/pkgconfig'
           wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'
+          pkgconfig = 'pkg-config'
 
       - name: Create Android Cross File
         run: |
