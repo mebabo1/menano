@@ -158,7 +158,6 @@ jobs:
           ar = '$TOOLCHAIN/llvm-ar'
           strip = '$TOOLCHAIN/llvm-strip'
           pkgconfig = 'pkg-config'
-          HOST_WAYLAND_SCANNER=$(which wayland-scanner)
 
           [properties]
           needs_exe_wrapper = true
@@ -172,6 +171,7 @@ jobs:
           cpp_link_args = ['--target=aarch64-linux-android30', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=/system/lib64:/vendor/lib64:/vendor/lib64/egl:/apex/com.android.i18n/lib64:$RUNTIME_PATH/lib', '-Wl,--no-as-needed', '-lEGL', '-landroid-shmem']
 
           [env]
+          HOST_WAYLAND_SCANNER=$(which wayland-scanner)
           PKG_CONFIG_PATH = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
           PKG_CONFIG_LIBDIR = '$TERMUX_PREFIX/lib/pkgconfig'
           PKG_CONFIG_SYSROOT_DIR = '$TERMUX_SYSROOT'
@@ -202,14 +202,14 @@ jobs:
       - name: Configure Mesa
         run: |
 
-          # ls "$GITHUB_WORKSPACE/patches"
-          # curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0001-disable-android-detection.patch" -o "$GITHUB_WORKSPACE/patches/0001-disable-android-detection.patch"
-          # curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0002-vulkan-x11-disable-immediate-mode.patch" -o "$GITHUB_WORKSPACE/patches/0002-vulkan-x11-disable-immediate-mode.patch"
-          # curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0003-include-timespec.h.patch" -o "$GITHUB_WORKSPACE/patches/0003-include-timespec.h.patch"
-          # ls -lh "$GITHUB_WORKSPACE/patches"
+          mkdir -p "$GITHUB_WORKSPACE/patches"
+          curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0001-disable-android-detection.patch" -o "$GITHUB_WORKSPACE/patches/0001-disable-android-detection.patch"
+          curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0002-vulkan-x11-disable-immediate-mode.patch" -o "$GITHUB_WORKSPACE/patches/0002-vulkan-x11-disable-immediate-mode.patch"
+          curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0003-include-timespec.h.patch" -o "$GITHUB_WORKSPACE/patches/0003-include-timespec.h.patch"
+          ls -lh "$GITHUB_WORKSPACE/patches"
           
           cd mesa-src
-          # for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
+          for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
           export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig"
           export PKG_CONFIG_LIBDIR="$TERMUX_PREFIX/lib/pkgconfig"
           export PKG_CONFIG_SYSROOT_DIR="$TERMUX_SYSROOT"
