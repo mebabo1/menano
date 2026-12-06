@@ -26,12 +26,6 @@ jobs:
             https://gitlab.freedesktop.org/Pipetto-crypto/mesa.git \
             mesa-src
 
-      - name: Fix meson option file names
-        run: |
-          cd mesa-src
-          rm -f meson_options.txt
-          curl -L https://raw.githubusercontent.com/mebabo1/menano/refs/heads/main/path/meson_options.txt -o meson.options
-
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
