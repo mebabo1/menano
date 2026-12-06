@@ -105,29 +105,6 @@ jobs:
           pkg_config_path = '/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig'
           EOF
 
-      - name: Patch wayland-scanner.pc for wlroots Cross-Compilation
-        run: |
-          # 1. 우분투 호스트에 설치된 진짜 스캐너 경로를 알아냅니다. (예: /usr/bin/wayland-scanner)
-          HOST_SCANNER=$(which wayland-scanner)
-          echo "Real Host Scanner: $HOST_SCANNER"
-
-          # 2. Termux의 pkgconfig 디렉토리가 없다면 생성합니다.
-          mkdir -p $TERMUX_PREFIX/lib/pkgconfig
-          mkdir -p $TERMUX_PREFIX/share/pkgconfig
-
-          # 3. wlroots가 가짜 변수($SCANNER_PATH) 대신 호스트 스캐너를 강제로 바라보도록 .pc 파일을 새로 작성합니다.
-          cat << EOF > $TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc
-          prefix=$TERMUX_PREFIX
-          exec_prefix=\${prefix}
-          bindir=\${exec_prefix}/bin
-          wayland_scanner=$HOST_SCANNER
-
-          Name: Wayland Scanner
-          Description: Wayland scanner stub redirecting to host for cross-compilation
-          Version: 1.22.0
-          EOF
-          cp $TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc $TERMUX_PREFIX/share/pkgconfig/wayland-scanner.pc
-
       - name: Create Android Cross File
         run: |
           NDK_ROOT=$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64
@@ -160,7 +137,7 @@ jobs:
           cpp_link_args = ['--target=aarch64-linux-android30', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=/system/lib64:/vendor/lib64:/vendor/lib64/egl:/apex/com.android.i18n/lib64:$RUNTIME_PATH/lib', '-Wl,--no-as-needed', '-lEGL', '-landroid-shmem']
 
           [env]
-          HOST_WAYLAND_SCANNER = '$TERMUX_PREFIX/bin/wayland-scanner'
+          HOST_WAYLAND_SCANNER = '$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/wayland-scanner'
           PKG_CONFIG_PATH = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
           PKG_CONFIG_LIBDIR = '$TERMUX_PREFIX/lib/pkgconfig'
           PKG_CONFIG_SYSROOT_DIR = '$TERMUX_SYSROOT'
