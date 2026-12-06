@@ -104,11 +104,11 @@ jobs:
         run: |
           cat > /tmp/native.ini << 'EOF'
           [binaries]
-          pkg-config = '$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/pkg-config'
-          wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'
-          
+          pkg-config = '/usr/bin/pkg-config'
+          wayland-scanner = '/usr/bin/wayland-scanner'
+
           [built-in options]
-          pkg_config_path = '$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/lib/pkgconfig:$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/share/pkgconfig'
+          pkg_config_path = '/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig'
           EOF
 
       - name: Patch wayland-scanner.pc for wlroots Cross-Compilation
