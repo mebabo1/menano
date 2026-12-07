@@ -114,7 +114,6 @@ jobs:
           strip = '$TOOLCHAIN/llvm-strip'
           pkg-config = '$TERMUX_PREFIX/bin/pkg-config'
           wayland-scanner = '/usr/bin/wayland-scanner'
-          pkgconfig = 'pkg-config'
 
           [properties]
           needs_exe_wrapper = true
