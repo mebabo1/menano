@@ -112,7 +112,7 @@ jobs:
           cpp = ['$TOOLCHAIN/aarch64-linux-android${API_LEVEL}-clang++', '-D__TERMUX__', '-D__USE_GNU', '-U__ANDROID__', '--target=aarch64-linux-android30']
           ar = '$TOOLCHAIN/llvm-ar'
           strip = '$TOOLCHAIN/llvm-strip'
-          pkg-config = '$TERMUX_PREFIX/bin/pkg-config'
+          pkgconfig = 'pkg-config'
           wayland-scanner = '/usr/bin/wayland-scanner'
 
           [properties]
