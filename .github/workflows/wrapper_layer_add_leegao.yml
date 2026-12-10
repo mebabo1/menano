@@ -176,7 +176,7 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
             -Dplatforms=x11 \
-            --prefix=/data/data/com.termux/files/usr
+            --prefix=/usr
 
       - name: Build Mesa Wrapper
         run: |
@@ -214,7 +214,7 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
             -Dplatforms=x11 \
-            --prefix=/data/data/com.termux/files/usr
+            --prefix=/usr
 
       - name: Build LeeGao Wrapper
         run: |
@@ -252,7 +252,7 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
             -Dplatforms=x11 \
-            --prefix=/data/data/com.termux/files/usr
+            --prefix=/usr
 
       - name: Build GameNative Mesa Wrapper
         run: |
