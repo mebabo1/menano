@@ -29,8 +29,8 @@ jobs:
         run: |
           git clone --depth 1 \
             --branch feature/ext-robustness2 \
-            https://github.com/GunaCharanTeja/gamenative-wrapper.git \
-            leegao-src
+            https://github.com/GameNative/mesa-experimental.git \
+            mesa-experimental
 
       - name: Clone GameNative Mesa Repo
         run: |
