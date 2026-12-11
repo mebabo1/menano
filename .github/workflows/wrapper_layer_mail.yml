@@ -135,6 +135,8 @@ jobs:
       - name: Patch WSI for Android Bionic
         run: |
           cd mesa-src
+          curl -L https://raw.githubusercontent.com/mebabo1/menano/refs/heads/main/path/meson_options.txt -o meson.options
+          rm -rf meson_options.txt
           python3 -c '
           path = "src/vulkan/wsi/wsi_common_display.c"
           with open(path, "r") as f:
