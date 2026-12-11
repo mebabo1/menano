@@ -113,7 +113,7 @@ jobs:
           ar = '$TOOLCHAIN/llvm-ar'
           strip = '$TOOLCHAIN/llvm-strip'
           pkgconfig = '$TERMUX_PREFIX/bin/pkg-config'
-          wayland-scanner = '/usr/bin/wayland-scanner'
+          wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'
 
           [properties]
           needs_exe_wrapper = true
