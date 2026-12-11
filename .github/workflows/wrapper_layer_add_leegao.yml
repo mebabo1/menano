@@ -28,7 +28,6 @@ jobs:
       - name: Clone GameNative Wrapper
         run: |
           git clone --depth 1 \
-            --branch feature/ext-robustness2 \
             https://github.com/GameNative/mesa-experimental.git \
             mesa-experimental
 
