@@ -73,8 +73,6 @@ jobs:
           cd zerofg-src
           INSTALL_DIR="$PWD/install"
           mkdir -p $INSTALL_DIR/lib $INSTALL_DIR/include
-          cp -f include/zerofg/zerofg.h "$TERMUX_PREFIX/include/zerofg/"
-          cp -f include/zerofg/backend_capabilities.h "$TERMUX_PREFIX/include/zerofg/"
 
           # CMakeLists.txt가 STATIC으로 고정된 타깃을 SHARED로 전환
           sed -i 's/\bSTATIC\b/SHARED/g' CMakeLists.txt
