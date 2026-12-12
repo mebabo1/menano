@@ -67,12 +67,14 @@ jobs:
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
 
+      # 5. ZeroFG 공유 라이브러리(.so) 빌드
       - name: Configure and Build ZeroFG (.so)
         run: |
           cd zerofg-src
           INSTALL_DIR="$PWD/install"
-          mkdir -p "$INSTALL_DIR/lib" "$INSTALL_DIR/include"
+          mkdir -p $INSTALL_DIR/lib $INSTALL_DIR/include
 
+          # CMakeLists.txt가 STATIC으로 고정된 타깃을 SHARED로 전환
           sed -i 's/\bSTATIC\b/SHARED/g' CMakeLists.txt
 
           export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig"
@@ -81,25 +83,23 @@ jobs:
 
           export SYSTEM_LDFLAGS="-L$TERMUX_PREFIX/lib -Wl,-rpath=/system/lib64:/vendor/lib64:/vendor/lib64/egl:/apex/com.android.i18n/lib64:$RUNTIME_PATH/lib -Wl,--no-as-needed -lEGL -landroid-shmem -ldrm -lwayland-client"
 
-          COMMON_C_FLAGS="-fPIC -g -fno-omit-frame-pointer -D__TERMUX__ -D__USE_GNU -include fcntl.h -include unistd.h"
-
           cmake -S . -B build -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
+            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
             -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM="android-${API_LEVEL}" \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DANDROID_PLATFORM=android-${API_LEVEL} \
+            -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_SHARED_LIBS=ON \
             -DZEROFG_PREBUILT_SHADERS=OFF \
-            -DCMAKE_C_FLAGS="$COMMON_C_FLAGS" \
-            -DCMAKE_CXX_FLAGS="$COMMON_C_FLAGS" \
+            -DCMAKE_C_FLAGS="-fPIC -D__TERMUX__ -D__USE_GNU -U__ANDROID__ -include fcntl.h -include unistd.h" \
+            -DCMAKE_CXX_FLAGS="-fPIC -D__TERMUX__ -D__USE_GNU -U__ANDROID__ -include fcntl.h -include unistd.h" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SYSTEM_LDFLAGS" \
             -DCMAKE_MODULE_LINKER_FLAGS="$SYSTEM_LDFLAGS"
 
-          cmake --build build -j"$(nproc)"
+          cmake --build build -j$(nproc)
 
-          find build -name "libzerofg.so*" -exec cp -P {} "$INSTALL_DIR/lib/" \;
+          find build -name "libzerofg.so*" -exec cp -P {} $INSTALL_DIR/lib/ \;
           if [ -d include ]; then
-            cp -r include/* "$INSTALL_DIR/include/"
+            cp -r include/* $INSTALL_DIR/include/
           fi
           find src -name "*.h" -exec cp --parents {} $INSTALL_DIR/include/ \;
 
