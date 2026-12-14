@@ -23,13 +23,13 @@ wget https://github.com/mebabo1/menano/releases/download/Box/xfce4_settings.tar.
 wget https://github.com/mebabo1/menano/releases/download/Box/locale_termux.tar.gz >/dev/null 2>&1
 echo "pkg tar xf"
 rm -rf home/.local
-tar xf zerofg.tar.xz
 tar xf box64.tar.xz
 tar xf caja.tar.gz
 tar xf cajaf.tar.gz
 tar xf cajarun.tar.gz
 tar xf openbox_menu.tar.gz
 tar xf termux_vk.tar.xz
+tar xf zerofg.tar.xz
 tar xf xfce4_settings.tar.gz
 tar xf locale_termux.tar.gz
 rm -rf zerofg.tar.xz locale_termux.tar.gz openbox_menu.tar.gz box64.tar.xz caja.tar.gz cajaf.tar.gz cajarun.tar.gz termux_vk.tar.xz xfce4_settings.tar.gz
