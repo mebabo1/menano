@@ -74,7 +74,7 @@ jobs:
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
 
       # 5. ZeroFG 공유 라이브러리(.so) 빌드
-      - name: Configure and Build ZeroFG (.so)
+            - name: Configure and Build ZeroFG (.so)
         run: |
           ZFG_DIR="$GITHUB_WORKSPACE/winlator-src/$ZEROFG_SUBDIR"
           cd "$ZFG_DIR"
@@ -83,6 +83,13 @@ jobs:
 
           # CMakeLists.txt가 STATIC으로 고정된 타깃을 SHARED로 전환
           sed -i 's/\bSTATIC\b/SHARED/g' CMakeLists.txt
+
+          PREBUILT_INC=""
+          if [ -d "shaders/prebuilt" ]; then
+            while IFS= read -r d; do
+              PREBUILT_INC="$PREBUILT_INC -I$PWD/$d"
+            done < <(find shaders/prebuilt -type d)
+          fi
 
           export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig"
           export PKG_CONFIG_LIBDIR="$TERMUX_PREFIX/lib/pkgconfig"
@@ -97,8 +104,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_SHARED_LIBS=ON \
             -DZEROFG_PREBUILT_SHADERS=OFF \
-            -DCMAKE_C_FLAGS="-fPIC -D__TERMUX__ -D__USE_GNU -U__ANDROID__ -include fcntl.h -include unistd.h" \
-            -DCMAKE_CXX_FLAGS="-fPIC -D__TERMUX__ -D__USE_GNU -U__ANDROID__ -include fcntl.h -include unistd.h" \
+            -DCMAKE_C_FLAGS="-fPIC -D__TERMUX__ -D__USE_GNU -U__ANDROID__ -include fcntl.h -include unistd.h $PREBUILT_INC" \
+            -DCMAKE_CXX_FLAGS="-fPIC -D__TERMUX__ -D__USE_GNU -U__ANDROID__ -include fcntl.h -include unistd.h $PREBUILT_INC" \
             -DCMAKE_SHARED_LINKER_FLAGS="$SYSTEM_LDFLAGS" \
             -DCMAKE_MODULE_LINKER_FLAGS="$SYSTEM_LDFLAGS"
 
