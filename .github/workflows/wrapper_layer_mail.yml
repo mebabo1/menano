@@ -106,7 +106,6 @@ jobs:
           ar = '$TOOLCHAIN/llvm-ar'
           strip = '$TOOLCHAIN/llvm-strip'
           pkgconfig = 'pkg-config'
-          wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'
 
           [properties]
           needs_exe_wrapper = true
@@ -162,6 +161,7 @@ jobs:
           for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
           export deps="$HOME/termuxfs/aarch64/data/data/com.termux/files/usr"
           export RUNTIME_PATH="/data/data/com.termux/files/usr"
+          export wayland-scanner="$deps/bin/wayland-scanner"
           export ac_cv_lib_wayland_client_wl_display_connect=yes
           export ac_cv_lib_wayland_server_wl_display_init_shm=yes
           export ac_cv_lib_wayland_egl_wl_egl_window_create=yes
@@ -183,10 +183,6 @@ jobs:
           export ac_cv_lib_wayland_cursor_wl_cursor_image_get_buffer=yes
           export WAYLAND_CURSOR_CFLAGS="-I$deps/include"
           export WAYLAND_CURSOR_LIBS="-L$deps/lib -lwayland-cursor"
-          export XKBCOMMON_CFLAGS="-I$deps/include"
-          export XKBCOMMON_LIBS="-L$deps/lib -lxkbcommon"
-          export XKBREGISTRY_CFLAGS="-I$deps/include"
-          export XKBREGISTRY_LIBS="-L$deps/lib -lxkbregistry"
           export WAYLAND_SCANNER="$(which wayland-scanner)"
 
           export WAYLAND_CLIENT_CFLAGS="-I$deps/include -D__ANDROID__ -DHAVE_SHM_UTILS"
