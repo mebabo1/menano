@@ -61,6 +61,7 @@ jobs:
             libwayland-dev \
             libxcb-dri3-dev \
             libxcb-present-dev \
+            libxcb-shm0-dev \
             wayland-protocols \
             libwayland-bin \
             libxkbcommon-dev \
