@@ -98,6 +98,7 @@ jobs:
           for pc in "$TERMUX_PREFIX"/lib/pkgconfig/*.pc; do
             [ -f "$pc" ] || continue
             sed -i "s|^prefix=/data/data/com\.termux/files/usr|prefix=$TERMUX_PREFIX|g" "$pc"
+            sed -i "s|^libdir=/data/data/com\.termux/files/usr|libdir=$TERMUX_PREFIX/lib|g" "$pc"
           done
           
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
