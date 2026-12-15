@@ -73,8 +73,7 @@ jobs:
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
 
-      # 5. ZeroFG 공유 라이브러리(.so) 빌드
-            - name: Configure and Build ZeroFG (.so)
+      - name: Configure and Build ZeroFG (.so)
         run: |
           ZFG_DIR="$GITHUB_WORKSPACE/winlator-src/$ZEROFG_SUBDIR"
           cd "$ZFG_DIR"
