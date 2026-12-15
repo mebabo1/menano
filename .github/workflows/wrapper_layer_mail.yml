@@ -55,6 +55,7 @@ jobs:
             zlib1g-dev \
             libzstd-dev \
             spirv-tools \
+            libwayland-dev \
             glslang-tools
 
           python -m pip install --upgrade pip
