@@ -59,6 +59,7 @@ jobs:
             zlib1g-dev \
             libzstd-dev \
             libwayland-dev \
+            libxcb-dri3-dev \
             wayland-protocols \
             libwayland-bin \
             libxkbcommon-dev \
