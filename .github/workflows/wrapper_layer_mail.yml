@@ -1,4 +1,3 @@
-
 name: Build and Release Android Vulkan Wrapper
 
 on:
@@ -55,17 +54,18 @@ jobs:
             zlib1g-dev \
             libzstd-dev \
             spirv-tools \
-            libwayland-dev \
-            libx11-xcb-dev \
-            libxcb-randr0-dev \
-            libxcb-render0-dev \
-            libxcb-present-dev \
-            libxcb-shm0-dev \
-            libxcb-dri3-dev \
             glslang-tools
 
           python -m pip install --upgrade pip
           python -m pip install meson mako pyyaml ninja
+
+      - name: Build Newer wayland-protocols
+        run: |
+          cd /tmp
+          git clone --depth 1 --branch 1.41 https://gitlab.freedesktop.org/wayland/wayland-protocols.git
+          cd wayland-protocols
+          meson setup build --prefix=/usr
+          sudo ninja -C build install
 
       - name: Download Android NDK
         run: |
@@ -168,6 +168,41 @@ jobs:
           
           cd mesa-src
           for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
+          export deps="$HOME/termuxfs/aarch64/data/data/com.termux/files/usr"
+          export RUNTIME_PATH="/data/data/com.termux/files/usr"
+          export ac_cv_lib_wayland_client_wl_display_connect=yes
+          export ac_cv_lib_wayland_server_wl_display_init_shm=yes
+          export ac_cv_lib_wayland_egl_wl_egl_window_create=yes
+          export ac_cv_lib_xkbcommon_xkb_context_new=yes
+          export ac_cv_lib_xkbregistry_rxkb_context_new=yes
+          export ac_cv_header_wayland_client_h=yes
+          export ac_cv_header_wayland_egl_h=yes
+          export ac_cv_header_xkbcommon_xkbcommon_h=yes
+          export ac_cv_header_xkbcommon_xkbregistry_h=yes
+          export ac_cv_header_linux_input_h=yes
+          export ac_cv_prog_wayland_scanner=$(which wayland-scanner)
+          export ac_cv_func_shm_open=yes
+          export ac_cv_search_shm_open="none required"
+          export ac_cv_lib_soname_wayland_client=libwayland-client.so
+          export ac_cv_lib_soname_wayland_egl=libwayland-egl.so
+          export ac_cv_lib_soname_wayland_cursor=libwayland-cursor.so
+          export ac_cv_lib_soname_xkbcommon=libxkbcommon.so
+          export ac_cv_lib_soname_xkbregistry=libxkbregistry.so
+          export ac_cv_lib_wayland_cursor_wl_cursor_image_get_buffer=yes
+          export WAYLAND_CURSOR_CFLAGS="-I$deps/include"
+          export WAYLAND_CURSOR_LIBS="-L$deps/lib -lwayland-cursor"
+          export XKBCOMMON_CFLAGS="-I$deps/include"
+          export XKBCOMMON_LIBS="-L$deps/lib -lxkbcommon"
+          export XKBREGISTRY_CFLAGS="-I$deps/include"
+          export XKBREGISTRY_LIBS="-L$deps/lib -lxkbregistry"
+          export WAYLAND_SCANNER="$(which wayland-scanner)"
+
+          export WAYLAND_CLIENT_CFLAGS="-I$deps/include -D__ANDROID__ -DHAVE_SHM_UTILS"
+          export WAYLAND_CLIENT_LIBS="-L$deps/lib -lwayland-client -lwayland-egl -lffi -landroid-shmem"
+          export WAYLAND_SERVER_CFLAGS="-I$deps/include -D__ANDROID__ -DHAVE_SHM_UTILS"
+          export WAYLAND_SERVER_LIBS="-L$deps/lib -lwayland-server -lffi -landroid-shmem"
+          export WAYLAND_EGL_CFLAGS="-I$deps/include"
+          export WAYLAND_EGL_LIBS="-L$deps/lib -lwayland-egl"
           
           meson setup build \
             --cross-file /tmp/android-cross.ini \
