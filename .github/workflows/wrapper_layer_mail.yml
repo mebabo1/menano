@@ -55,6 +55,7 @@ jobs:
             zlib1g-dev \
             libzstd-dev \
             libwayland-dev \
+            libxcb-randr0-dev \
             wayland-protocols \
             libwayland-bin \
             libxkbcommon-dev \
@@ -94,12 +95,6 @@ jobs:
           if [ -f "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc" ]; then
             sed -i "s|wayland_scanner=.*|wayland_scanner=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/wayland-scanner|g" "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc"
           fi
-          TERMUX_PREFIX="$HOME/termuxfs/aarch64/data/data/com.termux/files/usr"
-          for pc in "$TERMUX_PREFIX"/lib/pkgconfig/*.pc; do
-            [ -f "$pc" ] || continue
-            sed -i "s|^prefix=/data/data/com\.termux/files/usr|prefix=$TERMUX_PREFIX|g" "$pc"
-            sed -i "s|^libdir=/data/data/com\.termux/files/usr|libdir=$TERMUX_PREFIX/lib|g" "$pc"
-          done
           
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
