@@ -46,25 +46,15 @@ jobs:
             flex \
             python3-dev \
             libx11-dev \
-            libx11-xcb-dev \
             libxext-dev \
             libxcb1-dev \
-            libxcb-randr0-dev \
-            libxcb-render0-dev \
-            libxcb-xfixes0-dev \
             libxrandr-dev \
             libxfixes-dev \
             libxshmfence-dev \
             libdrm-dev \
             zlib1g-dev \
             libzstd-dev \
-            libwayland-dev \
-            libxcb-dri3-dev \
-            libxcb-present-dev \
-            libxcb-shm0-dev \
-            wayland-protocols \
-            libwayland-bin \
-            libxkbcommon-dev \
+            spirv-tools \
             glslang-tools
 
           python -m pip install --upgrade pip
