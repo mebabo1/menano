@@ -71,24 +71,6 @@ I've been playing my favorite game lately, and I can't stand the hassle.
 
 Gamepads are now available on SmartBox
 
-You need an app distributed by someone else to use the gamepad
-
-[termux-x11 game pad](https://github.com/mebabo1/menano/releases/download/Box/termux-x11-game_pad-app-arm64-v8a-debug.zip)
-
-After installing the app and completing a few setup steps, you can start using the gamepad
-
-Using a gamepad replaces a few DLL files, and if this has resulted in poor game compatibility, repair the files
-
-From the menu on the right mouse button, the gamepad dll file is installed once and does not need to be reinstalled in the future
-
-Install only once after updating your wine version
-
-Tested game controllers
-xbox controller, ps5 controller, GameSir g8 plus
-
-[Guide1](https://youtu.be/3VpoA9ej980?si=pMMds-13z6x55Z0H)
-[Guide2](https://youtu.be/oEqhKcIRaT0?si=duhX_y2Zo0d34bIf)
-
 An app supporting the same virtual keyboard as Winlator has been released.
 
 [termux-x11-xodmod](https://github.com/xodiosx/termux-x11-x)
