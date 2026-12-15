@@ -60,6 +60,7 @@ jobs:
             libzstd-dev \
             libwayland-dev \
             libxcb-dri3-dev \
+            libxcb-present-dev \
             wayland-protocols \
             libwayland-bin \
             libxkbcommon-dev \
