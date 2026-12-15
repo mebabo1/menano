@@ -176,7 +176,6 @@ jobs:
           
           meson setup build \
             --cross-file /tmp/android-cross.ini \
-            --native-file /tmp/native.ini \
             -Dcpp_rtti=false \
             -Dopengl=false \
             -Dgbm=disabled \
