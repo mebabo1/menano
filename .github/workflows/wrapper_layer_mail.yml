@@ -56,6 +56,11 @@ jobs:
             libzstd-dev \
             spirv-tools \
             libwayland-dev \
+            libxcb-randr0-dev \
+            libxcb-render0-dev \
+            libxcb-present-dev \
+            libxcb-shm0-dev \
+            libxcb-dri3-dev \
             glslang-tools
 
           python -m pip install --upgrade pip
