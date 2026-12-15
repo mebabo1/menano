@@ -124,6 +124,7 @@ jobs:
           ar = '$TOOLCHAIN/llvm-ar'
           strip = '$TOOLCHAIN/llvm-strip'
           pkgconfig = 'pkg-config'
+          wayland-scanner = '/usr/bin/wayland-scanner'
 
           [properties]
           needs_exe_wrapper = true
