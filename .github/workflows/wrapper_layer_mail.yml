@@ -98,6 +98,18 @@ jobs:
           TOOLCHAIN=$NDK_ROOT/bin
           SYSROOT=$NDK_ROOT/sysroot
 
+          cat > "$TERMUX_PREFIX/lib/pkgconfig/wayland-client.pc" << EOF
+          prefix=$TERMUX_PREFIX
+          exec_prefix=\${prefix}
+          libdir=\${exec_prefix}/lib
+          includedir=\${prefix}/include
+          Name: wayland-client
+          Description: Wayland client bionic lib
+          Version: 1.22.0
+          Libs: -L\${libdir} -lwayland-client
+          Cflags: -I\${includedir}
+          EOF
+
           cat > /tmp/android-cross.ini << EOF
           [host_machine]
           system = 'android'
@@ -125,6 +137,7 @@ jobs:
           cpp_link_args = ['--target=aarch64-linux-android30', '-L$TERMUX_PREFIX/lib', '-L$TERMUX_PREFIX/bin', '-Wl,-rpath=/system/lib64:/vendor/lib64:/vendor/lib64/egl:/apex/com.android.i18n/lib64:$RUNTIME_PATH/lib:$RUNTIME_PATH/bin', '-Wl,--no-as-needed', '-lEGL', '-landroid-shmem']
 
           [env]
+          ac_cv_lib_soname_wayland_client=libwayland-client.so
           PKG_CONFIG_PATH = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
           PKG_CONFIG_LIBDIR = '$TERMUX_PREFIX/lib/pkgconfig'
           PKG_CONFIG_SYSROOT_DIR = '$TERMUX_SYSROOT'
