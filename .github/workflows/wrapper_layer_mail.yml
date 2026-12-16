@@ -54,7 +54,9 @@ jobs:
             zlib1g-dev \
             libzstd-dev \
             spirv-tools \
-            glslang-tools
+            glslang-tools \
+            wayland-scanner \
+            libwayland-bin
 
           python -m pip install --upgrade pip
           python -m pip install meson mako pyyaml ninja
