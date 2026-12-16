@@ -86,8 +86,6 @@ jobs:
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
-          HOST_WAYLAND_SCANNER=$(which wayland-scanner)
-          test -x "$HOST_WAYLAND_SCANNER"
           echo "HOST_WAYLAND_SCANNER=$HOST_WAYLAND_SCANNER" >> $GITHUB_ENV
 
       - name: Create Android Cross File
