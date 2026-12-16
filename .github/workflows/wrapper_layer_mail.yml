@@ -78,19 +78,9 @@ jobs:
           tar xf wayland_scanner.tar.gz
           rm wayland_scanner.tar.gz
           
-          TERMUX_PREFIX="$HOME/termuxfs/aarch64/data/data/com.termux/files/usr"
-          if [ -f "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc" ]; then
-            sed -i "s|wayland_scanner=.*|wayland_scanner=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/wayland-scanner|g" "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc"
-          fi
-
-          if [ -d "$TERMUX_PREFIX/share/wayland-protocols" ]; then
-            mkdir -p //data/data/com.termux/files/usr/share 2>/dev/null || sudo mkdir -p /data/data/com.termux/files/usr/share
-            cp -r "$TERMUX_PREFIX/share/wayland-protocols" //data/data/com.termux/files/usr/share/ 2>/dev/null || sudo cp -r "$TERMUX_PREFIX/share/wayland-protocols" /data/data/com.termux/files/usr/share/
-          fi
-          
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
-          echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
+          echo "RUNTIME_PATH=data/data/com.termux/files/usr" >> $GITHUB_ENV
 
       - name: Create Android Cross File
         run: |
