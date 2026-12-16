@@ -55,7 +55,6 @@ jobs:
             libzstd-dev \
             spirv-tools \
             glslang-tools \
-            wayland-scanner \
             libwayland-bin
 
           python -m pip install --upgrade pip
