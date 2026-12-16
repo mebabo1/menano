@@ -54,27 +54,10 @@ jobs:
             zlib1g-dev \
             libzstd-dev \
             spirv-tools \
-            libwayland-dev \
-            libx11-xcb-dev \
-            libxcb-randr0-dev \
-            libxcb-render0-dev \
-            libxcb-xfixes0-dev \
-            libxcb-shm0-dev \
-            libxcb-present-dev \
-            libxcb-dri3-dev \
-            wayland-protocols \
             glslang-tools
 
           python -m pip install --upgrade pip
           python -m pip install meson mako pyyaml ninja
-
-      - name: Build Newer wayland-protocols
-        run: |
-          cd /tmp
-          git clone --depth 1 --branch 1.41 https://gitlab.freedesktop.org/wayland/wayland-protocols.git
-          cd wayland-protocols
-          meson setup build --prefix=/usr
-          sudo ninja -C build install
 
       - name: Download Android NDK
         run: |
@@ -104,17 +87,6 @@ jobs:
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
 
-      - name: Create Native File for Host Tools
-        run: |
-          cat > /tmp/native.ini << 'EOF'
-          [binaries]
-          pkg-config = '/usr/bin/pkg-config'
-          wayland-scanner = '/usr/bin/wayland-scanner'
-          
-          [built-in options]
-          pkg_config_path = '/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig'
-          EOF
-
       - name: Create Android Cross File
         run: |
           NDK_ROOT=$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64
@@ -134,6 +106,7 @@ jobs:
           ar = '$TOOLCHAIN/llvm-ar'
           strip = '$TOOLCHAIN/llvm-strip'
           pkgconfig = 'pkg-config'
+          wayland-scanner = '$TERMUX_PREFIX/bin/wayland-scanner'
 
           [properties]
           needs_exe_wrapper = true
@@ -190,7 +163,6 @@ jobs:
           
           meson setup build \
             --cross-file /tmp/android-cross.ini \
-            --native-file /tmp/native.ini \
             -Dcpp_rtti=false \
             -Dopengl=false \
             -Dgbm=disabled \
