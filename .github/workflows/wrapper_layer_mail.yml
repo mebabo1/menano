@@ -98,18 +98,6 @@ jobs:
           TOOLCHAIN=$NDK_ROOT/bin
           SYSROOT=$NDK_ROOT/sysroot
 
-          cat > "$TERMUX_PREFIX/lib/pkgconfig/wayland-client.pc" << EOF
-          prefix=$TERMUX_PREFIX
-          exec_prefix=\${prefix}
-          libdir=\${exec_prefix}/lib
-          includedir=\${prefix}/include
-          Name: wayland-client
-          Description: Wayland client bionic lib
-          Version: 1.22.0
-          Libs: -L\${libdir} -lwayland-client
-          Cflags: -I\${includedir}
-          EOF
-
           cat > /tmp/android-cross.ini << EOF
           [host_machine]
           system = 'android'
@@ -167,14 +155,7 @@ jobs:
           '
 
       - name: Configure Mesa
-        run: |
-          export ac_cv_lib_soname_wayland_client=libwayland-client.so
-          export ac_cv_lib_soname_wayland_egl=libwayland-egl.so
-          export ac_cv_lib_soname_wayland_cursor=libwayland-cursor.so
-          export ac_cv_lib_soname_xkbcommon=libxkbcommon.so
-          export ac_cv_lib_soname_xkbregistry=libxkbregistry.so
-          export ac_cv_lib_wayland_cursor_wl_cursor_image_get_buffer=yes
-          
+        run: |          
           mkdir -p "$GITHUB_WORKSPACE/patches"
           curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0001-disable-android-detection.patch" -o "$GITHUB_WORKSPACE/patches/0001-disable-android-detection.patch"
           curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0002-vulkan-x11-disable-immediate-mode.patch" -o "$GITHUB_WORKSPACE/patches/0002-vulkan-x11-disable-immediate-mode.patch"
