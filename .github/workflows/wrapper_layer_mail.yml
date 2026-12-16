@@ -84,8 +84,8 @@ jobs:
           fi
 
           if [ -d "$TERMUX_PREFIX/share/wayland-protocols" ]; then
-            mkdir -p /data/data/com.termux/files/usr/share 2>/dev/null || sudo mkdir -p /data/data/com.termux/files/usr/share
-            cp -r "$TERMUX_PREFIX/share/wayland-protocols" /data/data/com.termux/files/usr/share/ 2>/dev/null || sudo cp -r "$TERMUX_PREFIX/share/wayland-protocols" /data/data/com.termux/files/usr/share/
+            mkdir -p //data/data/com.termux/files/usr/share 2>/dev/null || sudo mkdir -p /data/data/com.termux/files/usr/share
+            cp -r "$TERMUX_PREFIX/share/wayland-protocols" //data/data/com.termux/files/usr/share/ 2>/dev/null || sudo cp -r "$TERMUX_PREFIX/share/wayland-protocols" /data/data/com.termux/files/usr/share/
           fi
           
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
