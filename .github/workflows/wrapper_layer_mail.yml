@@ -77,7 +77,10 @@ jobs:
           wget -q https://github.com/mebabo1/menano/releases/download/Box/wayland_scanner.tar.gz
           tar xf wayland_scanner.tar.gz
           rm wayland_scanner.tar.gz
-
+          
+          HOST_WAYLAND_SCANNER=$(which wayland-scanner)
+          test -x "$HOST_WAYLAND_SCANNER"
+          
           TERMUX_PREFIX="$HOME/termuxfs/aarch64/data/data/com.termux/files/usr"
           if [ -f "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc" ]; then
             sed -i "s|wayland_scanner=.*|wayland_scanner=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/wayland-scanner|g" "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc"
