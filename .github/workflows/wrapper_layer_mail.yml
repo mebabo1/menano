@@ -98,8 +98,8 @@ jobs:
           TOOLCHAIN=$NDK_ROOT/bin
           SYSROOT=$NDK_ROOT/sysroot
 
-          cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc usr/lib/x86_64-linux-gnu/pkgconfig 2>/dev/null || true
-          cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc usr/share/pkgconfig 2>/dev/null || true
+          cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc /usr/lib/x86_64-linux-gnu/pkgconfig 2>/dev/null || true
+          cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc /usr/share/pkgconfig 2>/dev/null || true
 
           cat > /tmp/android-cross.ini << EOF
           [host_machine]
