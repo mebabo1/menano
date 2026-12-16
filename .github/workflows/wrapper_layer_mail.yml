@@ -159,38 +159,6 @@ jobs:
           
           cd mesa-src
           for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
-          export deps="$HOME/termuxfs/aarch64/data/data/com.termux/files/usr"
-          export RUNTIME_PATH="/data/data/com.termux/files/usr"
-          export wayland-scanner="$deps/bin/wayland-scanner"
-          export ac_cv_lib_wayland_client_wl_display_connect=yes
-          export ac_cv_lib_wayland_server_wl_display_init_shm=yes
-          export ac_cv_lib_wayland_egl_wl_egl_window_create=yes
-          export ac_cv_lib_xkbcommon_xkb_context_new=yes
-          export ac_cv_lib_xkbregistry_rxkb_context_new=yes
-          export ac_cv_header_wayland_client_h=yes
-          export ac_cv_header_wayland_egl_h=yes
-          export ac_cv_header_xkbcommon_xkbcommon_h=yes
-          export ac_cv_header_xkbcommon_xkbregistry_h=yes
-          export ac_cv_header_linux_input_h=yes
-          export ac_cv_prog_wayland_scanner=$(which wayland-scanner)
-          export ac_cv_func_shm_open=yes
-          export ac_cv_search_shm_open="none required"
-          export ac_cv_lib_soname_wayland_client=libwayland-client.so
-          export ac_cv_lib_soname_wayland_egl=libwayland-egl.so
-          export ac_cv_lib_soname_wayland_cursor=libwayland-cursor.so
-          export ac_cv_lib_soname_xkbcommon=libxkbcommon.so
-          export ac_cv_lib_soname_xkbregistry=libxkbregistry.so
-          export ac_cv_lib_wayland_cursor_wl_cursor_image_get_buffer=yes
-          export WAYLAND_CURSOR_CFLAGS="-I$deps/include"
-          export WAYLAND_CURSOR_LIBS="-L$deps/lib -lwayland-cursor"
-          export WAYLAND_SCANNER="$(which wayland-scanner)"
-
-          export WAYLAND_CLIENT_CFLAGS="-I$deps/include -D__ANDROID__ -DHAVE_SHM_UTILS"
-          export WAYLAND_CLIENT_LIBS="-L$deps/lib -lwayland-client -lwayland-egl -lffi -landroid-shmem"
-          export WAYLAND_SERVER_CFLAGS="-I$deps/include -D__ANDROID__ -DHAVE_SHM_UTILS"
-          export WAYLAND_SERVER_LIBS="-L$deps/lib -lwayland-server -lffi -landroid-shmem"
-          export WAYLAND_EGL_CFLAGS="-I$deps/include"
-          export WAYLAND_EGL_LIBS="-L$deps/lib -lwayland-egl"
           
           meson setup build \
             --cross-file /tmp/android-cross.ini \
