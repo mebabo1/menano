@@ -55,20 +55,10 @@ jobs:
             libzstd-dev \
             spirv-tools \
             glslang-tools \
-            libwayland-bin \
-            libwayland-dev \
-            wayland-protocols
+            libwayland-bin
 
           python -m pip install --upgrade pip
           python -m pip install meson mako pyyaml ninja
-
-      - name: Build Newer wayland-protocols
-        run: |
-          cd /tmp
-          git clone --depth 1 --branch 1.41 https://gitlab.freedesktop.org/wayland/wayland-protocols.git
-          cd wayland-protocols
-          meson setup build --prefix=/usr
-          sudo ninja -C build install
 
       - name: Download Android NDK
         run: |
@@ -108,10 +98,8 @@ jobs:
           TOOLCHAIN=$NDK_ROOT/bin
           SYSROOT=$NDK_ROOT/sysroot
 
-          mkdir -p /tmp/termux-pkgconfig
-          cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
-          cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
-          sed -i "s|/data/data/com.termux/files/usr|$TERMUX_PREFIX|g" /tmp/termux-pkgconfig/*.pc
+          cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc usr/lib/x86_64-linux-gnu/pkgconfig 2>/dev/null || true
+          cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc usr/share/pkgconfig 2>/dev/null || true
 
           cat > /tmp/android-cross.ini << EOF
           [host_machine]
