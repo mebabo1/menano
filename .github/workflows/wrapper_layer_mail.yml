@@ -54,6 +54,12 @@ jobs:
             zlib1g-dev \
             libzstd-dev \
             spirv-tools \
+            libx11-xcb-dev \
+            libxcb-randr0-dev \
+            libxcb-render0-dev \
+            libxcb-xfixes0-dev \
+            libxcb-present-dev \
+            libxcb-dri3-dev \
             glslang-tools
 
           python -m pip install --upgrade pip
@@ -86,6 +92,14 @@ jobs:
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
+
+      - name: Create Native File for Host Tools
+        run: |
+          cat > /tmp/native.ini << 'EOF'
+          [binaries]
+          pkg-config = '/usr/bin/pkg-config'
+          wayland-scanner = '/usr/bin/wayland-scanner'
+          EOF
 
       - name: Create Android Cross File
         run: |
@@ -161,6 +175,7 @@ jobs:
           for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
           
           meson setup build \
+            --native-file /tmp/native.ini \
             --cross-file /tmp/android-cross.ini \
             -Dcpp_rtti=false \
             -Dopengl=false \
