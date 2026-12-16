@@ -59,6 +59,7 @@ jobs:
             libxcb-randr0-dev \
             libxcb-render0-dev \
             libxcb-xfixes0-dev \
+            libxcb-shm0-dev \
             libxcb-present-dev \
             libxcb-dri3-dev \
             glslang-tools
