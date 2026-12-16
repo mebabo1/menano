@@ -82,6 +82,11 @@ jobs:
           if [ -f "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc" ]; then
             sed -i "s|wayland_scanner=.*|wayland_scanner=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/wayland-scanner|g" "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc"
           fi
+
+          if [ -f "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc" ]; then
+            sed -i "s|^prefix=.*|prefix=$TERMUX_PREFIX|g" "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc"
+            sed -i "s|^pkgdatadir=.*|pkgdatadir=$TERMUX_PREFIX/share/wayland-protocols|g" "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc"
+          fi
           
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
