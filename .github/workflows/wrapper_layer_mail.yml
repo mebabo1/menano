@@ -188,7 +188,7 @@ jobs:
 
           export CFLAGS="-I$TERMUX_PREFIX/include -include fcntl.h -include unistd.h"
           export CXXFLAGS="-I$TERMUX_PREFIX/include -include fcntl.h -include unistd.h"
-          export LDFLAGS="-L$TERMUX_PREFIX/lib -Wl,-rpath=$RUNTIME_PATH/lib:$RUNTIME_PATH/bin -landroid-shmem -static-libstdc++"
+          export LDFLAGS="-L$TERMUX_PREFIX/lib -L$TERMUX_PREFIX/bin -Wl,-rpath=$RUNTIME_PATH/lib:$RUNTIME_PATH/bin -landroid-shmem -static-libstdc++"
           
           meson setup build \
             --cross-file /tmp/android-cross.ini \
