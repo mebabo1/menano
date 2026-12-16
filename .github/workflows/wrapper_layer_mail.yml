@@ -56,6 +56,7 @@ jobs:
             spirv-tools \
             glslang-tools \
             libwayland-bin \
+            libwayland-dev \
             wayland-protocols
 
           python -m pip install --upgrade pip
@@ -106,6 +107,11 @@ jobs:
           NDK_ROOT=$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64
           TOOLCHAIN=$NDK_ROOT/bin
           SYSROOT=$NDK_ROOT/sysroot
+
+          mkdir -p /tmp/termux-pkgconfig
+          cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
+          cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc /tmp/termux-pkgconfig/ 2>/dev/null || true
+          sed -i "s|/data/data/com.termux/files/usr|$TERMUX_PREFIX|g" /tmp/termux-pkgconfig/*.pc
 
           cat > /tmp/android-cross.ini << EOF
           [host_machine]
