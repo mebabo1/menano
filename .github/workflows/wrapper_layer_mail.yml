@@ -82,6 +82,11 @@ jobs:
           if [ -f "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc" ]; then
             sed -i "s|wayland_scanner=.*|wayland_scanner=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/wayland-scanner|g" "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc"
           fi
+
+          if [ -d "$TERMUX_PREFIX/share/wayland-protocols" ]; then
+            mkdir -p /data/data/com.termux/files/usr/share 2>/dev/null || sudo mkdir -p /data/data/com.termux/files/usr/share
+            cp -r "$TERMUX_PREFIX/share/wayland-protocols" /data/data/com.termux/files/usr/share/ 2>/dev/null || sudo cp -r "$TERMUX_PREFIX/share/wayland-protocols" /data/data/com.termux/files/usr/share/
+          fi
           
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
@@ -120,7 +125,7 @@ jobs:
           cpp_link_args = ['--target=aarch64-linux-android30', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=/system/lib64:/vendor/lib64:/vendor/lib64/egl:/apex/com.android.i18n/lib64:$RUNTIME_PATH/lib:$RUNTIME_PATH/bin', '-Wl,--no-as-needed', '-lEGL', '-landroid-shmem']
 
           [env]
-          PKG_CONFIG_PATH = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig:$TERMUX_PREFIX/share/wayland-protocols'
+          PKG_CONFIG_PATH = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
           PKG_CONFIG_LIBDIR = '$TERMUX_PREFIX/lib/pkgconfig'
           PKG_CONFIG_SYSROOT_DIR = '$TERMUX_SYSROOT'
           EOF
@@ -159,7 +164,7 @@ jobs:
           
           cd mesa-src
           for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
-          export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig:$TERMUX_PREFIX/share/wayland-protocols"
+          export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig"
           export PKG_CONFIG_LIBDIR="$TERMUX_PREFIX/lib/pkgconfig"
 
           export X_CFLAGS="-I$TERMUX_PREFIX/include"
