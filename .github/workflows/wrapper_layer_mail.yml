@@ -83,7 +83,7 @@ jobs:
             sed -i "s|wayland_scanner=.*|wayland_scanner=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/wayland-scanner|g" "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc"
           fi
 
-          cp -r $HOME/termuxfs/aarch64/data/data/com.termux/files/usr/wayland-scanner /usr/bin
+          cp -r $HOME/termuxfs/aarch64/data/data/com.termux/files/usr/bin/wayland-scanner /usr/bin
           
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
