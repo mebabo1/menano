@@ -54,8 +54,7 @@ jobs:
             zlib1g-dev \
             libzstd-dev \
             spirv-tools \
-            glslang-tools \
-            libwayland-bin
+            glslang-tools
 
           python -m pip install --upgrade pip
           python -m pip install meson mako pyyaml ninja
@@ -98,9 +97,6 @@ jobs:
           TOOLCHAIN=$NDK_ROOT/bin
           SYSROOT=$NDK_ROOT/sysroot
 
-          cp -r $TERMUX_PREFIX/lib/pkgconfig/*.pc /usr/lib/x86_64-linux-gnu/pkgconfig 2>/dev/null || true
-          cp -r $TERMUX_PREFIX/share/pkgconfig/*.pc /usr/share/pkgconfig 2>/dev/null || true
-
           cat > /tmp/android-cross.ini << EOF
           [host_machine]
           system = 'android'
@@ -136,8 +132,8 @@ jobs:
       - name: Patch WSI for Android Bionic
         run: |
           cd mesa-src
-          curl -L https://raw.githubusercontent.com/mebabo1/menano/refs/heads/main/path/meson_options.txt -o meson.options
-          rm -rf meson_options.txt
+          # curl -L https://raw.githubusercontent.com/mebabo1/menano/refs/heads/main/path/meson_options.txt -o meson.options
+          # rm -rf meson_options.txt
           python3 -c '
           path = "src/vulkan/wsi/wsi_common_display.c"
           with open(path, "r") as f:
