@@ -137,7 +137,6 @@ jobs:
           cpp_link_args = ['--target=aarch64-linux-android30', '-L$TERMUX_PREFIX/lib', '-L$TERMUX_PREFIX/bin', '-Wl,-rpath=/system/lib64:/vendor/lib64:/vendor/lib64/egl:/apex/com.android.i18n/lib64:$RUNTIME_PATH/lib:$RUNTIME_PATH/bin', '-Wl,--no-as-needed', '-lEGL', '-landroid-shmem']
 
           [env]
-          ac_cv_lib_soname_wayland_client=libwayland-client.so
           PKG_CONFIG_PATH = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
           PKG_CONFIG_LIBDIR = '$TERMUX_PREFIX/lib/pkgconfig'
           PKG_CONFIG_SYSROOT_DIR = '$TERMUX_SYSROOT'
@@ -169,7 +168,13 @@ jobs:
 
       - name: Configure Mesa
         run: |
-
+          export ac_cv_lib_soname_wayland_client=libwayland-client.so
+          export ac_cv_lib_soname_wayland_egl=libwayland-egl.so
+          export ac_cv_lib_soname_wayland_cursor=libwayland-cursor.so
+          export ac_cv_lib_soname_xkbcommon=libxkbcommon.so
+          export ac_cv_lib_soname_xkbregistry=libxkbregistry.so
+          export ac_cv_lib_wayland_cursor_wl_cursor_image_get_buffer=yes
+          
           mkdir -p "$GITHUB_WORKSPACE/patches"
           curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0001-disable-android-detection.patch" -o "$GITHUB_WORKSPACE/patches/0001-disable-android-detection.patch"
           curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0002-vulkan-x11-disable-immediate-mode.patch" -o "$GITHUB_WORKSPACE/patches/0002-vulkan-x11-disable-immediate-mode.patch"
