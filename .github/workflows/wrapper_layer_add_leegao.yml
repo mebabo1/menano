@@ -1,4 +1,5 @@
-name: Build and Release Android Vulkan Wrapper add leegao
+
+name: Build and Release Android Vulkan Wrapper leegao
 
 on:
   workflow_dispatch:
@@ -24,14 +25,7 @@ jobs:
             --branch wrapper-25 \
             https://gitlab.freedesktop.org/Pipetto-crypto/mesa.git \
             mesa-src
-
-      - name: Clone GameNative Mesa Repo
-        run: |
-          git clone --depth 1 \
-            --branch fix/isaac-wrapper-discard-fix-2 \
-            https://github.com/GameNative/mesa.git \
-            gamenative-mesa-src
-
+          
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -60,7 +54,6 @@ jobs:
             libdrm-dev \
             zlib1g-dev \
             libzstd-dev \
-            spirv-tools \
             glslang-tools
 
           python -m pip install --upgrade pip
@@ -84,7 +77,7 @@ jobs:
           wget -q https://github.com/mebabo1/menano/releases/download/Box/wayland_scanner.tar.gz
           tar xf wayland_scanner.tar.gz
           rm wayland_scanner.tar.gz
-
+          
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
@@ -116,7 +109,7 @@ jobs:
           [built-in options]
           c_args = ['-fPIC', '-idirafter$TERMUX_PREFIX/include', '-include', 'fcntl.h', '-include', 'unistd.h']
           cpp_args = ['-fPIC', '-idirafter$TERMUX_PREFIX/include', '-include', 'fcntl.h', '-include', 'unistd.h']
-
+          
           c_link_args = ['--target=aarch64-linux-android30', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=/system/lib64:/vendor/lib64:/vendor/lib64/egl:/apex/com.android.i18n/lib64:$RUNTIME_PATH/lib', '-Wl,--no-as-needed', '-lEGL', '-landroid-shmem', '-ldrm', '-lwayland-client']
           cpp_link_args = ['--target=aarch64-linux-android30', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=/system/lib64:/vendor/lib64:/vendor/lib64/egl:/apex/com.android.i18n/lib64:$RUNTIME_PATH/lib', '-Wl,--no-as-needed', '-lEGL', '-landroid-shmem', '-static-libstdc++', '-ldrm', '-lwayland-client']
 
@@ -128,19 +121,24 @@ jobs:
 
       - name: Patch WSI for Android Bionic
         run: |
+          cd mesa-src
           python3 -c '
-          import os
-          for dir_name in ["mesa-src", "gamenative-mesa-src"]:
-              path = os.path.join(dir_name, "src/vulkan/wsi/wsi_common_display.c")
-              if os.path.exists(path):
-                  with open(path, "r") as f:
-                      content = f.read()
-                  content = content.replace("pthread_setcanceltype", "// pthread_setcanceltype")
-                  with open(path, "w") as f:
-                      f.write(content)
-                  print(f"Successfully patched {path}")
+          path = "src/vulkan/wsi/wsi_common_display.c"
+          with open(path, "r") as f:
+              lines = f.readlines()
+          
+          new_lines = []
+          patched_count = 0
+          for line in lines:
+              if "pthread_setcanceltype" in line:
+                  new_lines.append(f"// {line}")
+                  patched_count += 1
               else:
-                  print(f"Skipping: {path} not found.")
+                  new_lines.append(line)
+          
+          with open(path, "w") as f:
+              f.writelines(new_lines)
+          print(f"Successfully commented out pthread_setcanceltype (Total: {patched_count})")
           '
 
       - name: Configure Mesa
@@ -153,7 +151,7 @@ jobs:
 
           export X_CFLAGS="-I$TERMUX_PREFIX/include"
           export X_LIBS="-L$TERMUX_PREFIX/lib -landroid-shmem"
-
+          
           export CFLAGS="-I$TERMUX_PREFIX/include -include fcntl.h -include unistd.h"
           export CXXFLAGS="-I$TERMUX_PREFIX/include -include fcntl.h -include unistd.h"
           export LDFLAGS="-L$TERMUX_PREFIX/lib -Wl,-rpath=$RUNTIME_PATH/lib -landroid-shmem -static-libstdc++"
@@ -169,65 +167,22 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
             -Dplatforms=x11 \
-            --prefix=/usr
+            --prefix=/data/data/com.termux/files/usr
 
-      - name: Build Mesa Wrapper
+      - name: Build
         run: |
           cd mesa-src
           ninja -C build -v 2>&1 | tee build.log
 
-      - name: Install Mesa Wrapper
+      - name: Install
         run: |
           cd mesa-src
           DESTDIR=$PWD/install ninja -C build install
 
-      - name: Configure GameNative Mesa Wrapper
-        run: |
-          cd gamenative-mesa-src
-
-          export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig"
-          export PKG_CONFIG_LIBDIR="$TERMUX_PREFIX/lib/pkgconfig"
-          export PKG_CONFIG_SYSROOT_DIR="$TERMUX_SYSROOT"
-
-          export X_CFLAGS="-I$TERMUX_PREFIX/include"
-          export X_LIBS="-L$TERMUX_PREFIX/lib -landroid-shmem"
-
-          export CFLAGS="-I$TERMUX_PREFIX/include -include fcntl.h -include unistd.h"
-          export CXXFLAGS="-I$TERMUX_PREFIX/include -include fcntl.h -include unistd.h"
-          export LDFLAGS="-L$TERMUX_PREFIX/lib -Wl,-rpath=$RUNTIME_PATH/lib -landroid-shmem -static-libstdc++"
-
-          meson setup build \
-            --cross-file /tmp/android-cross.ini \
-            -Dcpp_rtti=false \
-            -Dopengl=false \
-            -Dgbm=disabled \
-            -Dllvm=disabled \
-            -Dshared-llvm=disabled \
-            -Dxmlconfig=disabled \
-            -Dgallium-drivers= \
-            -Dvulkan-drivers=wrapper \
-            -Dplatforms=x11 \
-            --prefix=/usr
-
-      - name: Build GameNative Mesa Wrapper
-        run: |
-          cd gamenative-mesa-src
-          ninja -C build -v 2>&1 | tee build-gamenative-mesa.log
-
-      - name: Install GameNative Mesa Wrapper
-        run: |
-          cd gamenative-mesa-src
-          DESTDIR=$PWD/install ninja -C build install
-
-      - name: Package Mesa Release Assets
+      - name: Package Release Assets
         run: |
           cd mesa-src/install
-          tar -czvf $GITHUB_WORKSPACE/wrapper-mesa.tar.gz .
-
-      - name: Package GameNative Mesa Release Assets
-        run: |
-          cd gamenative-mesa-src/install
-          tar -czvf $GITHUB_WORKSPACE/wrapper-gamenative.tar.gz .
+          tar -czvf $GITHUB_WORKSPACE/vulkan-wrapper-aarch64.tar.gz .
 
       - name: Get Metadata
         id: meta
@@ -241,12 +196,11 @@ jobs:
           tag_name: "vulkan-wrapper-${{ steps.meta.outputs.date }}-${{ steps.meta.outputs.sha8 }}"
           name: "Vulkan Wrapper Build (${{ steps.meta.outputs.date }})"
           body: |
-            Android Vulkan Wrapper (Mesa & GameNative Mesa) Automated Release
+            Android Vulkan Wrapper (Mesa) Automated Release
             - Commit: ${{ github.sha }}
             - API Level: ${{ env.API_LEVEL }}
           files: |
-            wrapper-mesa.tar.gz
-            wrapper-gamenative.tar.gz
+            vulkan-wrapper-aarch64.tar.gz
             mesa-src/build.log
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
