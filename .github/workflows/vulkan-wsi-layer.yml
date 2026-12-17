@@ -87,6 +87,11 @@ jobs:
           wget -q https://github.com/ziad9267/termux-on-gha/releases/download/test/termuxfs.tar
           tar -xf termuxfs.tar
 
+          cd $HOME/termuxfs/aarch64/data/data/com.termux/files
+          wget -q https://github.com/mebabo1/menano/releases/download/Box/wayland_scanner.tar.gz
+          tar xf wayland_scanner.tar.gz
+          rm wayland_scanner.tar.gz
+
           echo "TERMUX_PREFIX=$HOME/termuxfs/aarch64/data/data/com.termux/files/usr" >> $GITHUB_ENV
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> $GITHUB_ENV
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> $GITHUB_ENV
@@ -171,7 +176,7 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
             -Dplatforms=x11 \
-            --prefix=/usr
+            --prefix=/data/data/com.termux/files/usr
 
       - name: Build Mesa Wrapper
         run: |
@@ -209,7 +214,7 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
             -Dplatforms=x11 \
-            --prefix=/usr
+            --prefix=/data/data/com.termux/files/usr
 
       - name: Build GameNative Mesa Wrapper (fix/isaac-wrapper-discard-fix-2)
         run: |
@@ -247,7 +252,7 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
             -Dplatforms=x11 \
-            --prefix=/usr
+            --prefix=/data/data/com.termux/files/usr
 
       - name: Build GameNative Mesa Wrapper (wrapper-25)
         run: |
