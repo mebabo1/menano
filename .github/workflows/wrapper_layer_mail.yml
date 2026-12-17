@@ -160,6 +160,25 @@ jobs:
           for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
           # curl -L https://raw.githubusercontent.com/mebabo1/menano/refs/heads/main/path/meson_options.txt -o meson.options
           # rm -rf meson_options.txt
+
+          python3 -c '
+          path = "src/vulkan/wsi/wsi_common_private.h"
+          with open(path, "r") as f:
+              src = f.read()
+
+          target = "struct wsi_base_image_params {\n   enum wsi_image_type image_type;\n};"
+          replacement = "struct wsi_base_image_params {\n   enum wsi_image_type image_type;\n   bool android_alias;\n   bool android_gpu_only;\n};"
+
+          if "android_alias" not in src:
+              assert target in src, "wsi_base_image_params definition not found"
+              src = src.replace(target, replacement, 1)
+              with open(path, "w") as f:
+                  f.write(src)
+              print("Patched struct wsi_base_image_params in wsi_common_private.h")
+          else:
+              print("android_alias already present in wsi_common_private.h")
+          '
+          
           python3 -c '
           path = "src/vulkan/wsi/wsi_common_display.c"
           with open(path, "r") as f:
