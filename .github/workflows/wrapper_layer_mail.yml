@@ -183,7 +183,7 @@ jobs:
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
             -Dplatforms=wayland,x11 \
-            --prefix=/usr
+            --prefix=/data/data/com.termux/files/usr
 
       - name: Build
         run: |
