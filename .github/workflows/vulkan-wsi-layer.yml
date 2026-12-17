@@ -295,7 +295,7 @@ jobs:
             - Commit: ${{ github.sha }}
             - API Level: ${{ env.API_LEVEL }}
           files: |
-            wrapper-mesa.tar.gz
+            wrapper-mesa-wrapper25.tar.gz
             wrapper-gamenative.tar.gz
             wrapper-gamenative-wrapper25.tar.gz
             mesa-src/build.log
