@@ -194,8 +194,8 @@ jobs:
           export LDFLAGS="-L$TERMUX_PREFIX/lib -L$TERMUX_PREFIX/bin -Wl,-rpath=$RUNTIME_PATH/lib:$RUNTIME_PATH/bin -landroid-shmem -static-libstdc++"
           
           meson setup build \
-            --cross-file /tmp/android-cross.ini \
             --native-file /tmp/native.ini \
+            --cross-file /tmp/android-cross.ini \
             -Dcpp_rtti=false \
             -Dopengl=false \
             -Dgbm=disabled \
