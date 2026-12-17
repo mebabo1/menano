@@ -146,7 +146,6 @@ jobs:
           [env]
           PKG_CONFIG_PATH = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
           PKG_CONFIG_LIBDIR = '$TERMUX_PREFIX/lib/pkgconfig'
-          PKG_CONFIG_SYSROOT_DIR = '$TERMUX_SYSROOT'
           EOF
 
       - name: Patch WSI for Android Bionic
