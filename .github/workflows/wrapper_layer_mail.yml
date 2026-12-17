@@ -54,7 +54,13 @@ jobs:
             zlib1g-dev \
             libzstd-dev \
             spirv-tools \
-            glslang-tools
+            glslang-tools \
+            libwayland-bin \
+            libxcb-render0-dev \
+            libxcb-present-dev \
+            libxcb-shm0-dev \
+            libx11-xcb-dev \
+            libxcb-dri3-dev
  
           python -m pip install --upgrade pip
           python -m pip install meson mako pyyaml ninja
