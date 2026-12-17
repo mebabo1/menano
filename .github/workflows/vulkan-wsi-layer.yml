@@ -267,7 +267,7 @@ jobs:
       - name: Package Mesa Release Assets
         run: |
           cd mesa-src/install
-          tar -czvf $GITHUB_WORKSPACE/wrapper-mesa.tar.gz .
+          tar -czvf $GITHUB_WORKSPACE/wrapper-mesa-wrapper25.tar.gz .
 
       - name: Package GameNative Mesa Release Assets (fix/isaac-wrapper-discard-fix-2)
         run: |
