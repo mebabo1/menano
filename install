@@ -43,9 +43,9 @@ wget https://github.com/mebabo1/menano/releases/download/Box/locale_termux.tar.g
 wget https://github.com/mebabo1/menano/releases/download/Box/xwayland_aarch64.deb >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/weston_aarch64.deb >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/anland_aarch64.deb >/dev/null 2>&1
-pkg reinstall ./anland_aarch64.deb -y
-pkg reinstall ./weston_aarch64.deb -y
-pkg reinstall ./xwayland_aarch64.deb -y
+pkg reinstall ./anland_aarch64.deb
+pkg reinstall ./weston_aarch64.deb
+pkg reinstall ./xwayland_aarch64.deb
 echo "pkg tar xf"
 rm -rf home/.local
 tar xf box64.tar.xz
