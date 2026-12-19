@@ -1,4 +1,5 @@
 #!/bin/bash
+pkg install tur-repo && pkg install mfac-mesa mfac-mesa-global -y
 wget https://github.com/mebabo1/menano/releases/download/Box/xwayland_aarch64.deb >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/weston_aarch64.deb >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/anland_aarch64.deb >/dev/null 2>&1
