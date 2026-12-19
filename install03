@@ -1,4 +1,5 @@
 #!/bin/bash
+pkg install tur-repo && pkg install mfac-mesa mfac-mesa-global -y
 wget https://github.com/mebabo1/menano/releases/download/Box/bin.tar.gz  >/dev/null 2>&1
 tar xf bin.tar.gz
 rm -rf bin.tar.gz
@@ -21,6 +22,9 @@ wget https://github.com/mebabo1/menano/releases/download/Box/termux_vk.tar.xz >/
 wget https://github.com/mebabo1/menano/releases/download/Box/zerofg.tar.xz >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/xfce4_settings.tar.gz >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/locale_termux.tar.gz >/dev/null 2>&1
+wget https://github.com/mebabo1/menano/releases/download/Box/xwayland_aarch64.deb >/dev/null 2>&1
+wget https://github.com/mebabo1/menano/releases/download/Box/weston_aarch64.deb >/dev/null 2>&1
+wget https://github.com/mebabo1/menano/releases/download/Box/anland_aarch64.deb >/dev/null 2>&1
 echo "pkg tar xf"
 rm -rf home/.local
 tar xf box64.tar.xz
@@ -32,7 +36,10 @@ tar xf termux_vk.tar.xz
 tar xf zerofg.tar.xz
 tar xf xfce4_settings.tar.gz
 tar xf locale_termux.tar.gz
-rm -rf zerofg.tar.xz locale_termux.tar.gz openbox_menu.tar.gz box64.tar.xz caja.tar.gz cajaf.tar.gz cajarun.tar.gz termux_vk.tar.xz xfce4_settings.tar.gz
+pkg reinstall ./anland_aarch64.deb -y
+pkg reinstall ./weston_aarch64.deb -y
+pkg reinstall ./xwayland_aarch64.deb -y
+rm -rf xwayland_aarch64.deb weston_aarch64.deb anland_aarch64.deb zerofg.tar.xz locale_termux.tar.gz openbox_menu.tar.gz box64.tar.xz caja.tar.gz cajaf.tar.gz cajarun.tar.gz termux_vk.tar.xz xfce4_settings.tar.gz
 rm -rf /sdcard/Box64Droid01
 rm -rf /sdcard/SmartBox64
 tar xf SmartBox64.tar.gz
