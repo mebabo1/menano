@@ -36,8 +36,11 @@ tar xf termux_vk.tar.xz
 tar xf zerofg.tar.xz
 tar xf xfce4_settings.tar.gz
 tar xf locale_termux.tar.gz
+echo "Mali GPU users should select n"
 pkg reinstall ./anland_aarch64.deb
+echo "Mali GPU users should select n"
 pkg reinstall ./weston_aarch64.deb
+echo "Mali GPU users should select n"
 pkg reinstall ./xwayland_aarch64.deb
 rm -rf xwayland_aarch64.deb weston_aarch64.deb anland_aarch64.deb zerofg.tar.xz locale_termux.tar.gz openbox_menu.tar.gz box64.tar.xz caja.tar.gz cajaf.tar.gz cajarun.tar.gz termux_vk.tar.xz xfce4_settings.tar.gz
 rm -rf /sdcard/Box64Droid01
