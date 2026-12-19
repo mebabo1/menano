@@ -12,7 +12,6 @@ termux-setup-storage
 termux-change-repo
 pkg upgrade -y
 pkg install termux-am x11-repo -y
-pkg install tur-repo && pkg install mfac-mesa mfac-mesa-global -y
 pkg install xorg-xrandr xwayland fzf libandroid-spawn -y
 pkg install feh tint2 xcompmgr xfce4-taskmanager caja pv -y
 # pkg install termux-x11-nightly
@@ -40,9 +39,6 @@ wget https://github.com/mebabo1/menano/releases/download/Box/xfce4_settings.tar.
 wget https://github.com/mebabo1/menano/releases/download/Box/termux_vk.tar.xz >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/zerofg.tar.xz >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/locale_termux.tar.gz >/dev/null 2>&1
-wget https://github.com/mebabo1/menano/releases/download/Box/xwayland_aarch64.deb >/dev/null 2>&1
-wget https://github.com/mebabo1/menano/releases/download/Box/weston_aarch64.deb >/dev/null 2>&1
-wget https://github.com/mebabo1/menano/releases/download/Box/anland_aarch64.deb >/dev/null 2>&1
 echo "pkg tar xf"
 rm -rf home/.local
 tar xf box64.tar.xz
@@ -54,13 +50,7 @@ tar xf termux_vk.tar.xz
 tar xf zerofg.tar.xz
 tar xf xfce4_settings.tar.gz
 tar xf locale_termux.tar.gz
-echo "Mali GPU users should select n"
-pkg reinstall ./anland_aarch64.deb
-echo "Mali GPU users should select n"
-pkg reinstall ./weston_aarch64.deb
-echo "Mali GPU users should select n"
-pkg reinstall ./xwayland_aarch64.deb
-rm -rf xwayland_aarch64.deb weston_aarch64.deb anland_aarch64.deb zerofg.tar.xz locale_termux.tar.gz openbox_menu.tar.gz box64.tar.xz caja.tar.gz cajaf.tar.gz termux_vk.tar.xz cajarun.tar.gz xfce4_settings.tar.gz
+rm -rf zerofg.tar.xz locale_termux.tar.gz openbox_menu.tar.gz box64.tar.xz caja.tar.gz cajaf.tar.gz termux_vk.tar.xz cajarun.tar.gz xfce4_settings.tar.gz
 rm -rf /sdcard/Box64Droid01
 rm -rf /sdcard/SmartBox64
 tar xf SmartBox64.tar.gz
