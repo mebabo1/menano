@@ -1,0 +1,11 @@
+#!/bin/bash
+wget https://github.com/mebabo1/menano/releases/download/Box/xwayland_aarch64.deb >/dev/null 2>&1
+wget https://github.com/mebabo1/menano/releases/download/Box/weston_aarch64.deb >/dev/null 2>&1
+wget https://github.com/mebabo1/menano/releases/download/Box/anland_aarch64.deb >/dev/null 2>&1
+echo "Mali GPU users should select n"
+pkg reinstall ./anland_aarch64.deb
+echo "Mali GPU users should select n"
+pkg reinstall ./weston_aarch64.deb
+echo "Mali GPU users should select n"
+pkg reinstall ./xwayland_aarch64.deb
+rm -rf xwayland_aarch64.deb weston_aarch64.deb anland_aarch64.deb
