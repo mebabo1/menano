@@ -220,7 +220,7 @@ jobs:
             -Dxmlconfig=disabled \
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
-            -Dplatforms=wayland,x11 \
+            -Dplatforms=wayland \
             --prefix=/data/data/com.termux/files/usr
 
       - name: Build
