@@ -149,10 +149,33 @@ jobs:
       - name: Patch WSI for Android Bionic
         run: |
           mkdir -p "$GITHUB_WORKSPACE/patches"
+          curl -L https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0001-disable-android-detection.patch -o "$GITHUB_WORKSPACE/patches/0001-disable-android-detection.patch"
+          curl -L https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0002-vulkan-x11-disable-immediate-mode.patch -o "$GITHUB_WORKSPACE/patches/0002-vulkan-x11-disable-immediate-mode.patch"
           curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0003-include-timespec.h.patch" -o "$GITHUB_WORKSPACE/patches/0003-include-timespec.h.patch"
+          curl -L https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0006-wsi-wayland-ahb-socket.patch -o "$GITHUB_WORKSPACE/patches/0006-wsi-wayland-ahb-socket.patch"
+          curl -L https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0004-wsi-supports-modifiers.patch -o "$GITHUB_WORKSPACE/patches/0004-wsi-supports-modifiers.patch"
           ls -lh "$GITHUB_WORKSPACE/patches"
           cd mesa-src
+          curl -L https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/wsi_common_android.c -o src/vulkan/wsi/wsi_common_android.c
           for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
+
+          python3 -c '
+          path = "src/vulkan/wsi/wsi_common_private.h"
+          with open(path, "r") as f:
+              src = f.read()
+
+          target = "struct wsi_base_image_params {\n   enum wsi_image_type image_type;\n};"
+          replacement = "struct wsi_base_image_params {\n   enum wsi_image_type image_type;\n   bool android_alias;\n   bool android_gpu_only;\n};"
+
+          if "android_alias" not in src:
+              assert target in src, "wsi_base_image_params definition not found"
+              src = src.replace(target, replacement, 1)
+              with open(path, "w") as f:
+                  f.write(src)
+              print("Patched struct wsi_base_image_params in wsi_common_private.h")
+          else:
+              print("android_alias already present in wsi_common_private.h")
+          '
 
           python3 -c '
           path = "src/vulkan/wsi/wsi_common_display.c"
