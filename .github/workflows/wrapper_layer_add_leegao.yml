@@ -226,6 +226,7 @@ jobs:
             Android Vulkan Wrapper (Mesa) Automated Release
             - Commit: ${{ github.sha }}
             - API Level: ${{ env.API_LEVEL }}
+            - test wayland
           files: |
             vulkan-wrapper-aarch64.tar.gz
             mesa-src/build.log
