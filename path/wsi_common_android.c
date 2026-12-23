@@ -107,6 +107,25 @@ wsi_get_android_blit_type(const struct wsi_device *wsi,
    return wsi_get_ahardware_buffer_blit_type(wsi, device);
 }
 
+static int
+wsi_pick_ahb_dmabuf_fd(const native_handle_t *handle, off_t *out_size)
+{
+   int best_fd = -1;
+   off_t best_size = 0;
+
+   for (int i = 0; handle && i < handle->numFds; i++) {
+      struct stat st;
+      if (fstat(handle->data[i], &st) == 0 && st.st_size > best_size) {
+         best_size = st.st_size;
+         best_fd = handle->data[i];
+      }
+   }
+
+   if (out_size)
+      *out_size = best_size;
+   return best_fd;
+}
+
 static VkResult
 wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
                                       const struct wsi_image_info *info,
@@ -120,15 +139,8 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    AHardwareBuffer_Desc desc;
    AHardwareBuffer_describe(image->ahardware_buffer, &desc);
 
-   int fd = -1;
-   off_t best = 0;
-   for (int i = 0; handle && i < handle->numFds; i++) {
-      struct stat st;
-      if (fstat(handle->data[i], &st) == 0 && st.st_size > best) {
-         best = st.st_size;
-         fd = handle->data[i];
-      }
-   }
+   off_t fd_size = 0;
+   int fd = wsi_pick_ahb_dmabuf_fd(handle, &fd_size);
    if (fd < 0) {
       WRAPPER_LOG(error, "No dma-buf fd in ahardware buffer");
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
@@ -183,10 +195,12 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
       .pNext = &import_fd_info,
       .image = image->image,
    };
+   const VkDeviceSize alloc_size =
+      fd_size > 0 ? MAX2((VkDeviceSize)fd_size, reqs.size) : reqs.size;
    const VkMemoryAllocateInfo memory_info = {
       .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
       .pNext = &dedicated_info,
-      .allocationSize = best > 0 ? (VkDeviceSize)best : reqs.size,
+      .allocationSize = alloc_size,
       .memoryTypeIndex = wsi_select_device_memory_type(wsi, reqs.memoryTypeBits),
    };
    result = wsi->AllocateMemory(chain->device, &memory_info,
@@ -200,6 +214,11 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    image->num_planes = 1;
    image->row_pitches[0] = row_pitch;
    image->drm_modifier = mod;
+
+   WRAPPER_LOG(info, "alias mem: %ux%u stride=%u pitch=%llu fd_size=%lld mod=0x%llx",
+               desc.width, desc.height, desc.stride,
+               (unsigned long long)row_pitch, (long long)fd_size,
+               (unsigned long long)mod);
 
    return VK_SUCCESS;
 }
@@ -273,8 +292,16 @@ wsi_create_ahardware_buffer_image_mem(const struct wsi_swapchain *chain,
       return result;
    }
 
+   AHardwareBuffer_Desc desc;
+   AHardwareBuffer_describe(image->ahardware_buffer, &desc);
+
    image->num_planes = 1;
-   image->drm_modifier = DRM_FORMAT_MOD_INVALID;
+   image->row_pitches[0] = (VkDeviceSize)desc.stride * 4;
+   image->drm_modifier = DRM_FORMAT_MOD_LINEAR;
+
+   WRAPPER_LOG(info, "ahb mem: %ux%u stride=%u mod=0x%llx",
+               desc.width, desc.height, desc.stride,
+               (unsigned long long)image->drm_modifier);
 
    return VK_SUCCESS;
 }
@@ -394,8 +421,12 @@ wsi_create_ahardware_buffer_blit_context(const struct wsi_swapchain *chain,
       return result;
    }
 
+   AHardwareBuffer_Desc desc;
+   AHardwareBuffer_describe(image->ahardware_buffer, &desc);
+
    image->num_planes = 1;
-   image->drm_modifier = DRM_FORMAT_MOD_INVALID;
+   image->row_pitches[0] = (VkDeviceSize)desc.stride * 4;
+   image->drm_modifier = DRM_FORMAT_MOD_LINEAR;
 
    return VK_SUCCESS;
 }
