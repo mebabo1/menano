@@ -148,6 +148,7 @@ jobs:
 
       - name: Patch WSI for Android Bionic
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/patches"
           curl -fsSL "https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0003-include-timespec.h.patch" -o "$GITHUB_WORKSPACE/patches/0003-include-timespec.h.patch"
           ls -lh "$GITHUB_WORKSPACE/patches"
           cd mesa-src
