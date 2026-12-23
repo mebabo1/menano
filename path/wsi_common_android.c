@@ -50,7 +50,7 @@ wsi_query_ahb_props(const struct wsi_device *wsi,
       .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID,
    };
    *props = (VkAndroidHardwareBufferPropertiesANDROID){
-      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID,
+      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID,
       .pNext = fmt_props,
    };
    return wsi->GetAndroidHardwareBufferPropertiesANDROID(device, ahb, props);
@@ -133,8 +133,11 @@ wsi_get_android_blit_type(const struct wsi_device *wsi,
    if (wsi_env_flag("WRAPPER_BLIT") || wsi->needs_blit)
       return WSI_SWAPCHAIN_IMAGE_BLIT;
 
-   if (params->android_alias && !wsi_env_flag("WRAPPER_DISABLE_ALIAS")) {
-      /* alias 경로여도 기본 AHB 포맷이 import 가능한지 최소 1회 확인 */
+   /* 기본 안전화: 명시적으로 WRAPPER_ENABLE_ALIAS=1을 주지 않으면
+    * alias 경로를 피하거나 프로브를 통과한 경우만 NO_BLIT 사용 */
+   if (params->android_alias &&
+       !wsi_env_flag("WRAPPER_DISABLE_ALIAS") &&
+       wsi_env_flag("WRAPPER_ENABLE_ALIAS")) {
       if (wsi_env_flag("WRAPPER_STRICT_ALIAS_PROBE")) {
          return wsi_get_ahardware_buffer_blit_type(
             wsi, device, AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM);
@@ -223,18 +226,15 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
          image_info.flags &= ~VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
    }
 
-   /* Wayland/KWin dmabuf import 정합성:
-    * force_linear 시 명시적 LINEAR modifier + MODIFIER tiling 사용.
-    * 비-linear 시에는 alias modifier를 LINEAR로 강제하지 않고 INVALID로 두되,
-    * 로그로 tiling/format/pitch를 남겨 KWin 거부 원인과 대조한다. */
-   uint64_t mod = DRM_FORMAT_MOD_INVALID;
+   /* OPTIMAL + MOD_INVALID 불일치를 줄이기 위해 alias는 명시적 modifier 사용 */
+   uint64_t mod = force_linear ? DRM_FORMAT_MOD_LINEAR : DRM_FORMAT_MOD_INVALID;
    VkSubresourceLayout plane_layout = {
       .offset = 0,
       .rowPitch = row_pitch,
    };
    VkImageDrmFormatModifierExplicitCreateInfoEXT modifier_info = {
       .sType = VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT,
-      .drmFormatModifier = DRM_FORMAT_MOD_LINEAR,
+      .drmFormatModifier = mod,
       .drmFormatModifierPlaneCount = 1,
       .pPlaneLayouts = &plane_layout,
    };
@@ -244,11 +244,14 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    };
 
    if (force_linear) {
-      mod = DRM_FORMAT_MOD_LINEAR;
       external_memory_info.pNext = &modifier_info;
       image_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
    } else {
-      image_info.tiling = VK_IMAGE_TILING_OPTIMAL;
+      /* 드라이버가 MOD_INVALID를 허용하지 않는 경우를 대비해 linear modifier로 통일 */
+      mod = DRM_FORMAT_MOD_LINEAR;
+      modifier_info.drmFormatModifier = mod;
+      external_memory_info.pNext = &modifier_info;
+      image_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
    }
    image_info.pNext = &external_memory_info;
 
@@ -296,6 +299,12 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
       WRAPPER_LOG(error, "Failed to import alias image memory, res %d", result);
       close(dup_fd);
       return result;
+   }
+
+   /* 상위 WSI가 바인딩을 안 하는 구조라면 여기서 image/memory를 연결 */
+   if (wsi->BindImageMemory &&
+       wsi->BindImageMemory(chain->device, image->image, image->memory, 0) != VK_SUCCESS) {
+      WRAPPER_LOG(error, "Failed to bind alias image memory");
    }
 
    image->num_planes = 1;
