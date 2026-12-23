@@ -169,7 +169,7 @@ wsi_pick_ahb_dmabuf_fd(const native_handle_t *handle,
    for (int i = 0; i < handle->numFds; i++) {
       struct stat st;
       if (fstat(handle->data[i], &st) == 0) {
-         WRAPPER_LOG(info, "ahb fd[%d]=%d size=%lld mode=0%o rdev=%llu",
+         WRAPPER_LOG(debug, "ahb fd[%d]=%d size=%lld mode=0%o rdev=%llu",
                      i, handle->data[i], (long long)st.st_size,
                      st.st_mode, (unsigned long long)st.st_rdev);
          if (best_fd < 0 || st.st_size > best_size) {
@@ -193,6 +193,7 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
 {
    const struct wsi_device *wsi = chain->wsi;
    VkImage old_image = image->image;
+   VkImage new_image = VK_NULL_HANDLE;
    VkResult result;
 
    const native_handle_t *handle =
@@ -213,7 +214,6 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    VkResult props_res = wsi_query_ahb_props(
       wsi, chain->device, image->ahardware_buffer, &fmt_props, &ahb_props);
 
-   const bool force_linear = wsi_env_flag("WRAPPER_FORCE_LINEAR");
    const uint32_t bpp = wsi_ahb_bytes_per_pixel(desc.format);
    const VkDeviceSize row_pitch = (VkDeviceSize)desc.stride * bpp;
    const VkDeviceSize expected_min_bytes = row_pitch * (VkDeviceSize)desc.height;
@@ -226,8 +226,8 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
          image_info.flags &= ~VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
    }
 
-   /* OPTIMAL + MOD_INVALID 불일치를 줄이기 위해 alias는 명시적 modifier 사용 */
-   uint64_t mod = force_linear ? DRM_FORMAT_MOD_LINEAR : DRM_FORMAT_MOD_INVALID;
+   /* 드라이버/컴포지터 호환을 위해 linear modifier로 통일 */
+   const uint64_t mod = DRM_FORMAT_MOD_LINEAR;
    VkSubresourceLayout plane_layout = {
       .offset = 0,
       .rowPitch = row_pitch,
@@ -240,35 +240,26 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    };
    VkExternalMemoryImageCreateInfo external_memory_info = {
       .sType = VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO,
+      .pNext = &modifier_info,
       .handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,
    };
-
-   if (force_linear) {
-      external_memory_info.pNext = &modifier_info;
-      image_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
-   } else {
-      /* 드라이버가 MOD_INVALID를 허용하지 않는 경우를 대비해 linear modifier로 통일 */
-      mod = DRM_FORMAT_MOD_LINEAR;
-      modifier_info.drmFormatModifier = mod;
-      external_memory_info.pNext = &modifier_info;
-      image_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
-   }
+   image_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
    image_info.pNext = &external_memory_info;
 
    result = wsi->CreateImage(chain->device, &image_info,
-                             &chain->alloc, &image->image);
+                             &chain->alloc, &new_image);
    if (result != VK_SUCCESS) {
       WRAPPER_LOG(error, "Failed to create alias image, res %d", result);
       return result;
    }
-   wsi->DestroyImage(chain->device, old_image, &chain->alloc);
 
    VkMemoryRequirements reqs;
-   wsi->GetImageMemoryRequirements(chain->device, image->image, &reqs);
+   wsi->GetImageMemoryRequirements(chain->device, new_image, &reqs);
 
    int dup_fd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
    if (dup_fd < 0) {
       WRAPPER_LOG(error, "Failed to dup dma-buf fd: errno=%d", errno);
+      wsi->DestroyImage(chain->device, new_image, &chain->alloc);
       return VK_ERROR_OUT_OF_HOST_MEMORY;
    }
 
@@ -280,7 +271,7 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    const VkMemoryDedicatedAllocateInfo dedicated_info = {
       .sType = VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO,
       .pNext = &import_fd_info,
-      .image = image->image,
+      .image = new_image,
    };
 
    VkDeviceSize alloc_size = reqs.size;
@@ -298,14 +289,24 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    if (result != VK_SUCCESS) {
       WRAPPER_LOG(error, "Failed to import alias image memory, res %d", result);
       close(dup_fd);
+      wsi->DestroyImage(chain->device, new_image, &chain->alloc);
       return result;
    }
 
-   /* 상위 WSI가 바인딩을 안 하는 구조라면 여기서 image/memory를 연결 */
-   if (wsi->BindImageMemory &&
-       wsi->BindImageMemory(chain->device, image->image, image->memory, 0) != VK_SUCCESS) {
-      WRAPPER_LOG(error, "Failed to bind alias image memory");
+   if (wsi->BindImageMemory) {
+      result = wsi->BindImageMemory(chain->device, new_image, image->memory, 0);
+      if (result != VK_SUCCESS) {
+         WRAPPER_LOG(error, "Failed to bind alias image memory, res %d", result);
+         wsi->FreeMemory(chain->device, image->memory, &chain->alloc);
+         image->memory = VK_NULL_HANDLE;
+         wsi->DestroyImage(chain->device, new_image, &chain->alloc);
+         return result;
+      }
    }
+
+   image->image = new_image;
+   if (old_image != VK_NULL_HANDLE)
+      wsi->DestroyImage(chain->device, old_image, &chain->alloc);
 
    image->num_planes = 1;
    image->row_pitches[0] = row_pitch;
@@ -318,7 +319,7 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
                   desc.stride, bpp, desc.height);
    }
 
-   WRAPPER_LOG(info,
+   WRAPPER_LOG(debug,
                "alias mem: %ux%u num_fds=%d fd=%d dup_fd=%d fmt=%u vk_fmt=%d "
                "tiling=%d usage=0x%x stride=%u bpp=%u pitch=%llu "
                "min_bytes=%llu req_size=%llu fd_size=%lld mod=0x%llx",
@@ -397,7 +398,7 @@ wsi_create_ahardware_buffer_image_mem(const struct wsi_swapchain *chain,
    image->row_pitches[0] = (VkDeviceSize)desc.stride * bpp;
    image->drm_modifier = DRM_FORMAT_MOD_INVALID;
 
-   WRAPPER_LOG(info, "ahb mem: %ux%u stride=%u bpp=%u mod=0x%llx",
+   WRAPPER_LOG(debug, "ahb mem: %ux%u stride=%u bpp=%u mod=0x%llx",
                desc.width, desc.height, desc.stride, bpp,
                (unsigned long long)image->drm_modifier);
 
@@ -589,7 +590,7 @@ wsi_configure_android_image(
    const bool disable_alias = wsi_env_flag("WRAPPER_DISABLE_ALIAS");
    const bool use_alias = params->android_alias && !disable_alias;
 
-   WRAPPER_LOG(info,
+   WRAPPER_LOG(debug,
                "configure android image: %ux%u vk_fmt=%d blit=%d alias=%d(req=%d,dis=%d) gpu_only=%d",
                pCreateInfo->imageExtent.width,
                pCreateInfo->imageExtent.height,
