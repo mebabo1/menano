@@ -12,7 +12,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifndef AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM
 #define AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM 5
+#endif
 
 static bool
 wsi_env_flag(const char *name)
@@ -37,6 +39,23 @@ wsi_ahb_bytes_per_pixel(uint32_t ahb_format)
    }
 }
 
+static VkResult
+wsi_query_ahb_props(const struct wsi_device *wsi,
+                      VkDevice device,
+                      AHardwareBuffer *ahb,
+                      VkAndroidHardwareBufferFormatPropertiesANDROID *fmt_props,
+                      VkAndroidHardwareBufferPropertiesANDROID *props)
+{
+   *fmt_props = (VkAndroidHardwareBufferFormatPropertiesANDROID){
+      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID,
+   };
+   *props = (VkAndroidHardwareBufferPropertiesANDROID){
+      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID,
+      .pNext = fmt_props,
+   };
+   return wsi->GetAndroidHardwareBufferPropertiesANDROID(device, ahb, props);
+}
+
 static enum wsi_swapchain_blit_type
 wsi_get_ahardware_buffer_blit_type(const struct wsi_device *wsi,
                                    VkDevice device,
@@ -59,20 +78,13 @@ wsi_get_ahardware_buffer_blit_type(const struct wsi_device *wsi,
       return WSI_SWAPCHAIN_IMAGE_BLIT;
    }
 
-   VkAndroidHardwareBufferFormatPropertiesANDROID fmt_props = {
-      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID,
-   };
-   VkAndroidHardwareBufferPropertiesANDROID props = {
-      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID,
-      .pNext = &fmt_props,
-   };
-   result = wsi->GetAndroidHardwareBufferPropertiesANDROID(
-      device, ahardware_buffer, &props);
-
+   VkAndroidHardwareBufferFormatPropertiesANDROID fmt_props;
+   VkAndroidHardwareBufferPropertiesANDROID props;
+   result = wsi_query_ahb_props(wsi, device, ahardware_buffer, &fmt_props, &props);
    AHardwareBuffer_release(ahardware_buffer);
 
-   if (result != VK_SUCCESS) {
-      WRAPPER_LOG(error, "Failed to get ahardware buffer properties, blitting");
+   if (result != VK_SUCCESS || fmt_props.format == VK_FORMAT_UNDEFINED) {
+      WRAPPER_LOG(error, "Failed to get valid ahardware buffer properties, blitting");
       return WSI_SWAPCHAIN_IMAGE_BLIT;
    }
 
@@ -121,8 +133,14 @@ wsi_get_android_blit_type(const struct wsi_device *wsi,
    if (wsi_env_flag("WRAPPER_BLIT") || wsi->needs_blit)
       return WSI_SWAPCHAIN_IMAGE_BLIT;
 
-   if (params->android_alias && !wsi_env_flag("WRAPPER_DISABLE_ALIAS"))
+   if (params->android_alias && !wsi_env_flag("WRAPPER_DISABLE_ALIAS")) {
+      /* alias 경로여도 기본 AHB 포맷이 import 가능한지 최소 1회 확인 */
+      if (wsi_env_flag("WRAPPER_STRICT_ALIAS_PROBE")) {
+         return wsi_get_ahardware_buffer_blit_type(
+            wsi, device, AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM);
+      }
       return WSI_SWAPCHAIN_NO_BLIT;
+   }
 
    return wsi_get_ahardware_buffer_blit_type(
       wsi, device, AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM);
@@ -187,20 +205,12 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
    }
 
-   VkAndroidHardwareBufferFormatPropertiesANDROID fmt_props = {
-      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID,
-   };
-   VkAndroidHardwareBufferPropertiesANDROID ahb_props = {
-      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID,
-      .pNext = &fmt_props,
-   };
-   VkResult props_res = wsi->GetAndroidHardwareBufferPropertiesANDROID(
-      chain->device, image->ahardware_buffer, &ahb_props);
+   VkAndroidHardwareBufferFormatPropertiesANDROID fmt_props;
+   VkAndroidHardwareBufferPropertiesANDROID ahb_props;
+   VkResult props_res = wsi_query_ahb_props(
+      wsi, chain->device, image->ahardware_buffer, &fmt_props, &ahb_props);
 
    const bool force_linear = wsi_env_flag("WRAPPER_FORCE_LINEAR");
-   const uint64_t mod = force_linear
-      ? DRM_FORMAT_MOD_LINEAR
-      : DRM_FORMAT_MOD_INVALID;
    const uint32_t bpp = wsi_ahb_bytes_per_pixel(desc.format);
    const VkDeviceSize row_pitch = (VkDeviceSize)desc.stride * bpp;
    const VkDeviceSize expected_min_bytes = row_pitch * (VkDeviceSize)desc.height;
@@ -213,13 +223,18 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
          image_info.flags &= ~VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
    }
 
+   /* Wayland/KWin dmabuf import 정합성:
+    * force_linear 시 명시적 LINEAR modifier + MODIFIER tiling 사용.
+    * 비-linear 시에는 alias modifier를 LINEAR로 강제하지 않고 INVALID로 두되,
+    * 로그로 tiling/format/pitch를 남겨 KWin 거부 원인과 대조한다. */
+   uint64_t mod = DRM_FORMAT_MOD_INVALID;
    VkSubresourceLayout plane_layout = {
       .offset = 0,
       .rowPitch = row_pitch,
    };
    VkImageDrmFormatModifierExplicitCreateInfoEXT modifier_info = {
       .sType = VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT,
-      .drmFormatModifier = mod,
+      .drmFormatModifier = DRM_FORMAT_MOD_LINEAR,
       .drmFormatModifierPlaneCount = 1,
       .pPlaneLayouts = &plane_layout,
    };
@@ -229,6 +244,7 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    };
 
    if (force_linear) {
+      mod = DRM_FORMAT_MOD_LINEAR;
       external_memory_info.pNext = &modifier_info;
       image_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
    } else {
@@ -316,15 +332,10 @@ wsi_create_ahardware_buffer_image_mem(const struct wsi_swapchain *chain,
    VkImage old_image = image->image;
    VkResult result;
 
-   VkAndroidHardwareBufferFormatPropertiesANDROID fmt_props = {
-      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID,
-   };
-   VkAndroidHardwareBufferPropertiesANDROID props = {
-      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID,
-      .pNext = &fmt_props,
-   };
-   result = wsi->GetAndroidHardwareBufferPropertiesANDROID(
-      chain->device, image->ahardware_buffer, &props);
+   VkAndroidHardwareBufferFormatPropertiesANDROID fmt_props;
+   VkAndroidHardwareBufferPropertiesANDROID props;
+   result = wsi_query_ahb_props(
+      wsi, chain->device, image->ahardware_buffer, &fmt_props, &props);
    if (result != VK_SUCCESS) {
       WRAPPER_LOG(error, "Failed to get ahardware buffer properties, res %d", result);
       return result;
@@ -393,15 +404,10 @@ wsi_create_ahardware_buffer_blit_context(const struct wsi_swapchain *chain,
    const struct wsi_device *wsi = chain->wsi;
    VkResult result;
 
-   VkAndroidHardwareBufferFormatPropertiesANDROID fmt_props = {
-      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID,
-   };
-   VkAndroidHardwareBufferPropertiesANDROID props = {
-      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID,
-      .pNext = &fmt_props,
-   };
-   result = wsi->GetAndroidHardwareBufferPropertiesANDROID(
-      chain->device, image->ahardware_buffer, &props);
+   VkAndroidHardwareBufferFormatPropertiesANDROID fmt_props;
+   VkAndroidHardwareBufferPropertiesANDROID props;
+   result = wsi_query_ahb_props(
+      wsi, chain->device, image->ahardware_buffer, &fmt_props, &props);
    if (result != VK_SUCCESS) {
       WRAPPER_LOG(error, "Failed to get ahardware buffer properties, res %d", result);
       return result;
