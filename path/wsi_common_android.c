@@ -133,16 +133,15 @@ wsi_get_android_blit_type(const struct wsi_device *wsi,
    if (wsi_env_flag("WRAPPER_BLIT") || wsi->needs_blit)
       return WSI_SWAPCHAIN_IMAGE_BLIT;
 
-   /* 기본 안전화: 명시적으로 WRAPPER_ENABLE_ALIAS=1을 주지 않으면
-    * alias 경로를 피하거나 프로브를 통과한 경우만 NO_BLIT 사용 */
    if (params->android_alias &&
        !wsi_env_flag("WRAPPER_DISABLE_ALIAS") &&
        wsi_env_flag("WRAPPER_ENABLE_ALIAS")) {
-      if (wsi_env_flag("WRAPPER_STRICT_ALIAS_PROBE")) {
-         return wsi_get_ahardware_buffer_blit_type(
-            wsi, device, AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM);
+      if (wsi_env_flag("WRAPPER_ALIAS_ALLOW_UNPROBED") &&
+          !wsi_env_flag("WRAPPER_STRICT_ALIAS_PROBE")) {
+         return WSI_SWAPCHAIN_NO_BLIT;
       }
-      return WSI_SWAPCHAIN_NO_BLIT;
+      return wsi_get_ahardware_buffer_blit_type(
+         wsi, device, AHARDWAREBUFFER_FORMAT_B8G8R8A8_UNORM);
    }
 
    return wsi_get_ahardware_buffer_blit_type(
@@ -217,33 +216,38 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    const uint32_t bpp = wsi_ahb_bytes_per_pixel(desc.format);
    const VkDeviceSize row_pitch = (VkDeviceSize)desc.stride * bpp;
    const VkDeviceSize expected_min_bytes = row_pitch * (VkDeviceSize)desc.height;
+   const bool use_explicit_linear =
+      wsi_env_flag("WRAPPER_FORCE_ALIAS_LINEAR") ||
+      wsi_env_flag("WRAPPER_FORCE_LINEAR");
 
    VkImageCreateInfo image_info = info->create;
    image_info.flags &= ~VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
-   if (props_res == VK_SUCCESS && fmt_props.format != VK_FORMAT_UNDEFINED) {
+   if (props_res == VK_SUCCESS && fmt_props.format != VK_FORMAT_UNDEFINED)
       image_info.format = fmt_props.format;
-      if (fmt_props.externalFormat)
-         image_info.flags &= ~VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
-   }
 
-   /* 드라이버/컴포지터 호환을 위해 linear modifier로 통일 */
-   const uint64_t mod = DRM_FORMAT_MOD_LINEAR;
+   uint64_t mod = DRM_FORMAT_MOD_INVALID;
    VkSubresourceLayout plane_layout = {
       .offset = 0,
       .rowPitch = row_pitch,
    };
    VkImageDrmFormatModifierExplicitCreateInfoEXT modifier_info = {
       .sType = VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT,
-      .drmFormatModifier = mod,
+      .drmFormatModifier = DRM_FORMAT_MOD_LINEAR,
       .drmFormatModifierPlaneCount = 1,
       .pPlaneLayouts = &plane_layout,
    };
    VkExternalMemoryImageCreateInfo external_memory_info = {
       .sType = VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO,
-      .pNext = &modifier_info,
       .handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,
    };
-   image_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
+
+   if (use_explicit_linear) {
+      mod = DRM_FORMAT_MOD_LINEAR;
+      external_memory_info.pNext = &modifier_info;
+      image_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
+   } else {
+      image_info.tiling = VK_IMAGE_TILING_OPTIMAL;
+   }
    image_info.pNext = &external_memory_info;
 
    result = wsi->CreateImage(chain->device, &image_info,
