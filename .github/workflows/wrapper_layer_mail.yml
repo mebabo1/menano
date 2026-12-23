@@ -196,6 +196,18 @@ jobs:
           print(f"Successfully commented out pthread_setcanceltype (Total: {patched_count})")
           '
 
+          python3 -c '
+          path = "src/vulkan/wrapper/wrapper_log.c"
+          with open(path, "r") as f:
+              src = f.read()
+          if "#include <time.h>" not in src:
+              target = "#include \"wrapper_log.h\"\n"
+              src = src.replace(target, "#include <time.h>\n" + target, 1) if target in src else "#include <time.h>\n" + src
+              with open(path, "w") as f:
+                  f.write(src)
+              print("Added #include <time.h> to wrapper_log.c")
+          '
+
       - name: Configure Mesa
         run: |                 
           cd mesa-src
