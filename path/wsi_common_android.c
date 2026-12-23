@@ -156,7 +156,6 @@ wsi_pick_ahb_dmabuf_fd(const native_handle_t *handle,
             best_fd = handle->data[i];
          }
       } else if (best_fd < 0) {
-         /* dma-heap/ion 등에서 fstat 크기가 0이거나 실패할 때 첫 fd를 보존 */
          best_fd = handle->data[i];
       }
    }
@@ -198,7 +197,8 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    VkResult props_res = wsi->GetAndroidHardwareBufferPropertiesANDROID(
       chain->device, image->ahardware_buffer, &ahb_props);
 
-   const uint64_t mod = wsi_env_flag("WRAPPER_FORCE_LINEAR")
+   const bool force_linear = wsi_env_flag("WRAPPER_FORCE_LINEAR");
+   const uint64_t mod = force_linear
       ? DRM_FORMAT_MOD_LINEAR
       : DRM_FORMAT_MOD_INVALID;
    const uint32_t bpp = wsi_ahb_bytes_per_pixel(desc.format);
@@ -228,7 +228,7 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
       .handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,
    };
 
-   if (mod != DRM_FORMAT_MOD_INVALID) {
+   if (force_linear) {
       external_memory_info.pNext = &modifier_info;
       image_info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
    } else {
@@ -282,12 +282,16 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
       return result;
    }
 
-   /* 드라이버가 import 성공 후 fd 소유권을 가져가지 않는 경우(dup_fd 잔존)를
-    * 대비해, 실제 드라이버 동작 확인 전까지 강제 close는 하지 않되
-    * 진단 로그에 fd/req/pitch 불일치를 남겨 원인 분리에 씁니다. */
    image->num_planes = 1;
    image->row_pitches[0] = row_pitch;
    image->drm_modifier = mod;
+
+   if (fd_size > 0 && (VkDeviceSize)fd_size < expected_min_bytes) {
+      WRAPPER_LOG(error,
+                  "alias pitch mismatch: fd_size=%lld < min_bytes=%llu (stride=%u bpp=%u h=%u)",
+                  (long long)fd_size, (unsigned long long)expected_min_bytes,
+                  desc.stride, bpp, desc.height);
+   }
 
    WRAPPER_LOG(info,
                "alias mem: %ux%u num_fds=%d fd=%d dup_fd=%d fmt=%u vk_fmt=%d "
@@ -567,16 +571,26 @@ wsi_configure_android_image(
 
    VkResult result;
    const bool blit = chain->blit.type == WSI_SWAPCHAIN_IMAGE_BLIT;
+   const bool disable_alias = wsi_env_flag("WRAPPER_DISABLE_ALIAS");
+   const bool use_alias = params->android_alias && !disable_alias;
+
+   WRAPPER_LOG(info,
+               "configure android image: %ux%u vk_fmt=%d blit=%d alias=%d(req=%d,dis=%d) gpu_only=%d",
+               pCreateInfo->imageExtent.width,
+               pCreateInfo->imageExtent.height,
+               (int)pCreateInfo->imageFormat,
+               blit, use_alias, params->android_alias, disable_alias,
+               params->android_gpu_only);
 
    result = wsi_configure_ahardware_buffer_image(
-      chain, pCreateInfo, blit, params->android_alias,
+      chain, pCreateInfo, blit, use_alias,
       params->android_gpu_only, info);
    if (result != VK_SUCCESS) {
       WRAPPER_LOG(error, "Failed to configure ahardware buffer image, res %d", result);
       return result;
    }
 
-   if (params->android_alias && !wsi_env_flag("WRAPPER_DISABLE_ALIAS")) {
+   if (use_alias) {
       info->create_mem = wsi_create_ahardware_buffer_alias_mem;
    } else if (blit) {
       wsi_configure_image_blit_image(chain, info);
