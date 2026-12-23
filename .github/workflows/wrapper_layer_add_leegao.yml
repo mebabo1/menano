@@ -18,11 +18,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Clone GameNative Mesa Repo (wrapper-25)
+      - name: Clone Mesa Wrapper
         run: |
           git clone --depth 1 \
-            --branch wrapper-25 \
-            https://github.com/GameNative/mesa.git \
+            --branch main \
+            https://github.com/xodiosx/mesa.git \
             mesa-src
 
       - name: Setup Python
@@ -176,7 +176,7 @@ jobs:
           else:
               print("android_alias already present in wsi_common_private.h")
           '
-          
+
           python3 -c '
           path = "src/vulkan/wsi/wsi_common_display.c"
           with open(path, "r") as f:
@@ -194,6 +194,18 @@ jobs:
           with open(path, "w") as f:
               f.writelines(new_lines)
           print(f"Successfully commented out pthread_setcanceltype (Total: {patched_count})")
+          '
+
+          python3 -c '
+          path = "src/vulkan/wrapper/wrapper_log.c"
+          with open(path, "r") as f:
+              src = f.read()
+          if "#include <time.h>" not in src:
+              target = "#include \"wrapper_log.h\"\n"
+              src = src.replace(target, "#include <time.h>\n" + target, 1) if target in src else "#include <time.h>\n" + src
+              with open(path, "w") as f:
+                  f.write(src)
+              print("Added #include <time.h> to wrapper_log.c")
           '
 
       - name: Configure Mesa
@@ -220,7 +232,7 @@ jobs:
             -Dxmlconfig=disabled \
             -Dgallium-drivers= \
             -Dvulkan-drivers=wrapper \
-            -Dplatforms=wayland,x11 \
+            -Dplatforms=wayland \
             --prefix=/data/data/com.termux/files/usr
 
       - name: Build
