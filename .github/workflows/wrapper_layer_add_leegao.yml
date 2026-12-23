@@ -156,6 +156,8 @@ jobs:
           curl -L https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/0004-wsi-supports-modifiers.patch -o "$GITHUB_WORKSPACE/patches/0004-wsi-supports-modifiers.patch"
           ls -lh "$GITHUB_WORKSPACE/patches"
           cd mesa-src
+          curl -L https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/meson_options.txt -o meson.options
+          rm -rf meson_options.txt
           curl -L https://raw.githubusercontent.com/xodiosx/mesa/refs/heads/main/patches/wsi_common_android.c -o src/vulkan/wsi/wsi_common_android.c
           for p in "$GITHUB_WORKSPACE"/patches/*.patch; do patch -p1 --forward --fuzz=3 < "$p" || exit 1; done
 
