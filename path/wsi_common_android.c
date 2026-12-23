@@ -6,6 +6,7 @@
 #include <android/hardware_buffer.h>
 #include <vndk/hardware_buffer.h>
 #include <drm-uapi/drm_fourcc.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <strings.h>
 #include <sys/stat.h>
@@ -120,7 +121,7 @@ wsi_get_android_blit_type(const struct wsi_device *wsi,
    if (wsi_env_flag("WRAPPER_BLIT") || wsi->needs_blit)
       return WSI_SWAPCHAIN_IMAGE_BLIT;
 
-   if (params->android_alias)
+   if (params->android_alias && !wsi_env_flag("WRAPPER_DISABLE_ALIAS"))
       return WSI_SWAPCHAIN_NO_BLIT;
 
    return wsi_get_ahardware_buffer_blit_type(
@@ -128,13 +129,21 @@ wsi_get_android_blit_type(const struct wsi_device *wsi,
 }
 
 static int
-wsi_pick_ahb_dmabuf_fd(const native_handle_t *handle, off_t *out_size)
+wsi_pick_ahb_dmabuf_fd(const native_handle_t *handle,
+                       off_t *out_size,
+                       int *out_num_fds)
 {
    int best_fd = -1;
    off_t best_size = 0;
 
-   if (!handle)
+   if (!handle || handle->numFds <= 0) {
+      if (out_num_fds)
+         *out_num_fds = 0;
       return -1;
+   }
+
+   if (out_num_fds)
+      *out_num_fds = handle->numFds;
 
    for (int i = 0; i < handle->numFds; i++) {
       struct stat st;
@@ -142,10 +151,13 @@ wsi_pick_ahb_dmabuf_fd(const native_handle_t *handle, off_t *out_size)
          WRAPPER_LOG(info, "ahb fd[%d]=%d size=%lld mode=0%o rdev=%llu",
                      i, handle->data[i], (long long)st.st_size,
                      st.st_mode, (unsigned long long)st.st_rdev);
-         if (st.st_size > best_size) {
+         if (best_fd < 0 || st.st_size > best_size) {
             best_size = st.st_size;
             best_fd = handle->data[i];
          }
+      } else if (best_fd < 0) {
+         /* dma-heap/ion 등에서 fstat 크기가 0이거나 실패할 때 첫 fd를 보존 */
+         best_fd = handle->data[i];
       }
    }
 
@@ -169,22 +181,37 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
    AHardwareBuffer_describe(image->ahardware_buffer, &desc);
 
    off_t fd_size = 0;
-   int fd = wsi_pick_ahb_dmabuf_fd(handle, &fd_size);
+   int num_fds = 0;
+   int fd = wsi_pick_ahb_dmabuf_fd(handle, &fd_size, &num_fds);
    if (fd < 0) {
       WRAPPER_LOG(error, "No dma-buf fd in ahardware buffer");
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
    }
 
-   /* UBWC/타일링 여부를 알 수 없으므로 LINEAR를 강제하지 않고 INVALID로 둡니다.
-    * 컴포지터가 명시적 LINEAR를 요구하는지 확인하려면 WRAPPER_FORCE_LINEAR=1로 실험하세요. */
+   VkAndroidHardwareBufferFormatPropertiesANDROID fmt_props = {
+      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID,
+   };
+   VkAndroidHardwareBufferPropertiesANDROID ahb_props = {
+      .sType = VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID,
+      .pNext = &fmt_props,
+   };
+   VkResult props_res = wsi->GetAndroidHardwareBufferPropertiesANDROID(
+      chain->device, image->ahardware_buffer, &ahb_props);
+
    const uint64_t mod = wsi_env_flag("WRAPPER_FORCE_LINEAR")
       ? DRM_FORMAT_MOD_LINEAR
       : DRM_FORMAT_MOD_INVALID;
    const uint32_t bpp = wsi_ahb_bytes_per_pixel(desc.format);
    const VkDeviceSize row_pitch = (VkDeviceSize)desc.stride * bpp;
+   const VkDeviceSize expected_min_bytes = row_pitch * (VkDeviceSize)desc.height;
 
    VkImageCreateInfo image_info = info->create;
    image_info.flags &= ~VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+   if (props_res == VK_SUCCESS && fmt_props.format != VK_FORMAT_UNDEFINED) {
+      image_info.format = fmt_props.format;
+      if (fmt_props.externalFormat)
+         image_info.flags &= ~VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+   }
 
    VkSubresourceLayout plane_layout = {
       .offset = 0,
@@ -222,7 +249,7 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
 
    int dup_fd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
    if (dup_fd < 0) {
-      WRAPPER_LOG(error, "Failed to dup dma-buf fd");
+      WRAPPER_LOG(error, "Failed to dup dma-buf fd: errno=%d", errno);
       return VK_ERROR_OUT_OF_HOST_MEMORY;
    }
 
@@ -236,8 +263,11 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
       .pNext = &import_fd_info,
       .image = image->image,
    };
-   const VkDeviceSize alloc_size =
-      fd_size > 0 ? MAX2((VkDeviceSize)fd_size, reqs.size) : reqs.size;
+
+   VkDeviceSize alloc_size = reqs.size;
+   if (fd_size > 0 && (VkDeviceSize)fd_size > alloc_size)
+      alloc_size = (VkDeviceSize)fd_size;
+
    const VkMemoryAllocateInfo memory_info = {
       .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
       .pNext = &dedicated_info,
@@ -252,13 +282,22 @@ wsi_create_ahardware_buffer_alias_mem(const struct wsi_swapchain *chain,
       return result;
    }
 
+   /* 드라이버가 import 성공 후 fd 소유권을 가져가지 않는 경우(dup_fd 잔존)를
+    * 대비해, 실제 드라이버 동작 확인 전까지 강제 close는 하지 않되
+    * 진단 로그에 fd/req/pitch 불일치를 남겨 원인 분리에 씁니다. */
    image->num_planes = 1;
    image->row_pitches[0] = row_pitch;
    image->drm_modifier = mod;
 
-   WRAPPER_LOG(info, "alias mem: %ux%u fmt=%u usage=0x%x stride=%u bpp=%u pitch=%llu fd_size=%lld mod=0x%llx",
-               desc.width, desc.height, desc.format, desc.usage, desc.stride,
-               bpp, (unsigned long long)row_pitch, (long long)fd_size,
+   WRAPPER_LOG(info,
+               "alias mem: %ux%u num_fds=%d fd=%d dup_fd=%d fmt=%u vk_fmt=%d "
+               "tiling=%d usage=0x%x stride=%u bpp=%u pitch=%llu "
+               "min_bytes=%llu req_size=%llu fd_size=%lld mod=0x%llx",
+               desc.width, desc.height, num_fds, fd, dup_fd, desc.format,
+               (int)image_info.format, (int)image_info.tiling, desc.usage,
+               desc.stride, bpp, (unsigned long long)row_pitch,
+               (unsigned long long)expected_min_bytes,
+               (unsigned long long)reqs.size, (long long)fd_size,
                (unsigned long long)mod);
 
    return VK_SUCCESS;
@@ -290,7 +329,8 @@ wsi_create_ahardware_buffer_image_mem(const struct wsi_swapchain *chain,
    VkImageCreateInfo new_info = info->create;
    if (fmt_props.externalFormat)
       new_info.flags &= ~VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
-   new_info.format = fmt_props.format;
+   if (fmt_props.format != VK_FORMAT_UNDEFINED)
+      new_info.format = fmt_props.format;
 
    result = wsi->CreateImage(chain->device, &new_info,
                              &chain->alloc, &image->image);
@@ -372,7 +412,9 @@ wsi_create_ahardware_buffer_blit_context(const struct wsi_swapchain *chain,
       .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
       .pNext = &ext_info,
       .extent = info->create.extent,
-      .format = fmt_props.format,
+      .format = fmt_props.format != VK_FORMAT_UNDEFINED
+         ? fmt_props.format
+         : info->create.format,
       .imageType = VK_IMAGE_TYPE_2D,
       .mipLevels = 1,
       .arrayLayers = 1,
@@ -534,7 +576,7 @@ wsi_configure_android_image(
       return result;
    }
 
-   if (params->android_alias) {
+   if (params->android_alias && !wsi_env_flag("WRAPPER_DISABLE_ALIAS")) {
       info->create_mem = wsi_create_ahardware_buffer_alias_mem;
    } else if (blit) {
       wsi_configure_image_blit_image(chain, info);
