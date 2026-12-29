@@ -1,0 +1,178 @@
+name: Build and Release Android yambar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-yambar:
+    runs-on: ubuntu-latest
+
+    env:
+      ANDROID_NDK_VERSION: r27
+      API_LEVEL: 30
+      YAMBAR_REPO: https://codeberg.org/dnkl/yambar.git
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Clone yambar
+        run: |
+          git clone --depth 1 "$YAMBAR_REPO" yambar-src
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Host Dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y \
+            git \
+            wget \
+            unzip \
+            pkg-config \
+            ninja-build \
+            cmake \
+            scdoc \
+            libwayland-bin \
+            wayland-protocols
+
+          python -m pip install --upgrade pip
+          python -m pip install meson
+
+      - name: Download Android NDK
+        run: |
+          cd /tmp
+          wget -q https://dl.google.com/android/repository/android-ndk-${ANDROID_NDK_VERSION}-linux.zip
+          unzip -q android-ndk-${ANDROID_NDK_VERSION}-linux.zip
+          echo "ANDROID_NDK=/tmp/android-ndk-${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Download and extract termuxfs for aarch64
+        run: |
+          mkdir -p "$HOME/termuxfs/aarch64"
+          cd "$HOME/termuxfs/aarch64"
+          wget -q https://github.com/ziad9267/termux-on-gha/releases/download/test/termuxfs.tar
+          tar -xf termuxfs.tar
+
+          cd "$HOME/termuxfs/aarch64/data/data/com.termux/files"
+          wget -q https://github.com/mebabo1/menano/releases/download/Box/wayland_scanner.tar.gz
+          tar xf wayland_scanner.tar.gz
+          rm wayland_scanner.tar.gz
+
+          TERMUX_PREFIX="$HOME/termuxfs/aarch64/data/data/com.termux/files/usr"
+          if [ -f "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc" ]; then
+            sed -i "s|wayland_scanner=.*|wayland_scanner=$TERMUX_PREFIX/bin/wayland-scanner|g" "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc"
+          fi
+
+          if [ -f "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc" ]; then
+            sed -i "s|^prefix=.*|prefix=$TERMUX_PREFIX|g" "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc"
+            sed -i "s|^pkgdatadir=.*|pkgdatadir=$TERMUX_PREFIX/share/wayland-protocols|g" "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc"
+          fi
+
+          echo "TERMUX_PREFIX=$TERMUX_PREFIX" >> "$GITHUB_ENV"
+          echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> "$GITHUB_ENV"
+          echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> "$GITHUB_ENV"
+
+      - name: Create Native File for Host Tools
+        run: |
+          cat > /tmp/native.ini << 'EOF'
+          [binaries]
+          pkg-config = '/usr/bin/pkg-config'
+          wayland-scanner = '/usr/bin/wayland-scanner'
+
+          [built-in options]
+          pkg_config_path = '/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig'
+          EOF
+
+      - name: Create Android Cross File
+        run: |
+          NDK_ROOT="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64"
+          TOOLCHAIN="$NDK_ROOT/bin"
+          SYSROOT="$NDK_ROOT/sysroot"
+
+          cat > /tmp/android-cross.ini << EOF
+          [host_machine]
+          system = 'android'
+          cpu_family = 'aarch64'
+          cpu = 'aarch64'
+          endian = 'little'
+
+          [binaries]
+          c = ['$TOOLCHAIN/aarch64-linux-android${API_LEVEL}-clang', '--target=aarch64-linux-android${API_LEVEL}']
+          cpp = ['$TOOLCHAIN/aarch64-linux-android${API_LEVEL}-clang++', '--target=aarch64-linux-android${API_LEVEL}']
+          ar = '$TOOLCHAIN/llvm-ar'
+          strip = '$TOOLCHAIN/llvm-strip'
+          pkgconfig = 'pkg-config'
+
+          [properties]
+          needs_exe_wrapper = true
+          sysroot = '$SYSROOT'
+
+          [built-in options]
+          c_args = ['-fPIC', '-I$TERMUX_PREFIX/include']
+          cpp_args = ['-fPIC', '-I$TERMUX_PREFIX/include']
+          c_link_args = ['--target=aarch64-linux-android${API_LEVEL}', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=$RUNTIME_PATH/lib']
+          cpp_link_args = ['--target=aarch64-linux-android${API_LEVEL}', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=$RUNTIME_PATH/lib', '-static-libstdc++']
+
+          [env]
+          PKG_CONFIG_PATH = '$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig'
+          PKG_CONFIG_LIBDIR = '$TERMUX_PREFIX/lib/pkgconfig'
+          PKG_CONFIG_SYSROOT_DIR = '$TERMUX_SYSROOT'
+          EOF
+
+      - name: Configure yambar
+        run: |
+          cd yambar-src
+          export PKG_CONFIG_PATH="$TERMUX_PREFIX/lib/pkgconfig:$TERMUX_PREFIX/share/pkgconfig"
+          export PKG_CONFIG_LIBDIR="$TERMUX_PREFIX/lib/pkgconfig"
+
+          meson setup build \
+            --native-file /tmp/native.ini \
+            --cross-file /tmp/android-cross.ini \
+            --buildtype=release \
+            -Dbackend-x11=disabled \
+            -Dbackend-wayland=enabled \
+            -Dman-pages=disabled \
+            --prefix=/data/data/com.termux/files/usr
+
+      - name: Build
+        run: |
+          cd yambar-src
+          ninja -C build -v 2>&1 | tee build.log
+
+      - name: Install
+        run: |
+          cd yambar-src
+          DESTDIR="$PWD/install" ninja -C build install
+
+      - name: Package Release Assets
+        run: |
+          cd yambar-src/install
+          tar -czvf "$GITHUB_WORKSPACE/yambar-aarch64.tar.gz" .
+
+      - name: Get Metadata
+        id: meta
+        run: |
+          cd yambar-src
+          echo "sha8=$(git rev-parse --short=8 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "date=$(date +'%Y%m%d')" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "yambar-${{ steps.meta.outputs.date }}-${{ steps.meta.outputs.sha8 }}"
+          name: "yambar Build (${{ steps.meta.outputs.date }})"
+          body: |
+            Android yambar Automated Release (Termux aarch64)
+            - Commit: ${{ github.sha }}
+            - API Level: ${{ env.API_LEVEL }}
+          files: |
+            yambar-aarch64.tar.gz
+            yambar-src/build.log
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
