@@ -65,17 +65,15 @@ jobs:
           rm wayland_scanner.tar.gz
 
           TERMUX_PREFIX="$HOME/termuxfs/aarch64/data/data/com.termux/files/usr"
-          if [ -f "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc" ]; then
-            sed -i "s|wayland_scanner=.*|wayland_scanner=$TERMUX_PREFIX/bin/wayland-scanner|g" "$TERMUX_PREFIX/lib/pkgconfig/wayland-scanner.pc"
-          fi
+
+          find "$TERMUX_PREFIX" -name '*.pc' -type f -exec sed -i \
+            -e "s|^prefix=/data/data/com.termux/files/usr|prefix=$TERMUX_PREFIX|g" \
+            -e "s|^exec_prefix=\\\${prefix}|exec_prefix=$TERMUX_PREFIX|g" \
+            -e "s|/data/data/com.termux/files/usr/bin/wayland-scanner|$TERMUX_PREFIX/bin/wayland-scanner|g" \
+            {} +
 
           if [ -f "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc" ]; then
-            sed -i "s|^prefix=.*|prefix=$TERMUX_PREFIX|g" "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc"
             sed -i "s|^pkgdatadir=.*|pkgdatadir=$TERMUX_PREFIX/share/wayland-protocols|g" "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc"
-          fi
-
-          if [ -f "$TERMUX_PREFIX/lib/pkgconfig/pixman-1.pc" ]; then
-            sed -i "s|^prefix=.*|prefix=$TERMUX_PREFIX|g" "$TERMUX_PREFIX/lib/pkgconfig/pixman-1.pc"
           fi
 
           echo "TERMUX_PREFIX=$TERMUX_PREFIX" >> "$GITHUB_ENV"
@@ -118,8 +116,8 @@ jobs:
           sysroot = '$SYSROOT'
 
           [built-in options]
-          c_args = ['-fPIC', '-I$TERMUX_PREFIX/include', '-I$TERMUX_PREFIX/include/pixman-1']
-          cpp_args = ['-fPIC', '-I$TERMUX_PREFIX/include', '-I$TERMUX_PREFIX/include/pixman-1']
+          c_args = ['-fPIC', '-I$TERMUX_PREFIX/include', '-I$TERMUX_PREFIX/include/pixman-1', '-Wno-error', '-Wno-nullability-completeness', '-Wno-macro-redefined']
+          cpp_args = ['-fPIC', '-I$TERMUX_PREFIX/include', '-I$TERMUX_PREFIX/include/pixman-1', '-Wno-error', '-Wno-nullability-completeness', '-Wno-macro-redefined']
           c_link_args = ['--target=aarch64-linux-android${API_LEVEL}', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=$RUNTIME_PATH/lib']
           cpp_link_args = ['--target=aarch64-linux-android${API_LEVEL}', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=$RUNTIME_PATH/lib', '-static-libstdc++']
 
@@ -142,10 +140,11 @@ jobs:
             fi
           done
 
-          meson setup build \
+          meson setup build --wipe \
             --native-file /tmp/native.ini \
             --cross-file /tmp/android-cross.ini \
             --buildtype=release \
+            -Dwerror=false \
             -Dbackend-x11=disabled \
             -Dbackend-wayland=enabled \
             -Dfcft:svg-backend=none \
