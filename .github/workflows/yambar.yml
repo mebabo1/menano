@@ -107,7 +107,7 @@ jobs:
           cpp = ['$TOOLCHAIN/aarch64-linux-android${API_LEVEL}-clang++', '--target=aarch64-linux-android${API_LEVEL}']
           ar = '$TOOLCHAIN/llvm-ar'
           strip = '$TOOLCHAIN/llvm-strip'
-          pkgconfig = 'pkg-config'
+          pkg-config = 'pkg-config'
 
           [properties]
           needs_exe_wrapper = true
@@ -137,7 +137,6 @@ jobs:
             --buildtype=release \
             -Dbackend-x11=disabled \
             -Dbackend-wayland=enabled \
-            -Dman-pages=disabled \
             --prefix=/data/data/com.termux/files/usr
 
       - name: Build
