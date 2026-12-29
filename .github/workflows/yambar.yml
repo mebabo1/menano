@@ -137,6 +137,7 @@ jobs:
             --buildtype=release \
             -Dbackend-x11=disabled \
             -Dbackend-wayland=enabled \
+            -Dfcft:svg-backend=none \
             --prefix=/data/data/com.termux/files/usr
 
       - name: Build
