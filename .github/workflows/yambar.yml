@@ -74,6 +74,10 @@ jobs:
             sed -i "s|^pkgdatadir=.*|pkgdatadir=$TERMUX_PREFIX/share/wayland-protocols|g" "$TERMUX_PREFIX/share/pkgconfig/wayland-protocols.pc"
           fi
 
+          if [ -f "$TERMUX_PREFIX/lib/pkgconfig/pixman-1.pc" ]; then
+            sed -i "s|^prefix=.*|prefix=$TERMUX_PREFIX|g" "$TERMUX_PREFIX/lib/pkgconfig/pixman-1.pc"
+          fi
+
           echo "TERMUX_PREFIX=$TERMUX_PREFIX" >> "$GITHUB_ENV"
           echo "TERMUX_SYSROOT=$HOME/termuxfs/aarch64" >> "$GITHUB_ENV"
           echo "RUNTIME_PATH=/data/data/com.termux/files/usr" >> "$GITHUB_ENV"
@@ -114,8 +118,8 @@ jobs:
           sysroot = '$SYSROOT'
 
           [built-in options]
-          c_args = ['-fPIC', '-I$TERMUX_PREFIX/include']
-          cpp_args = ['-fPIC', '-I$TERMUX_PREFIX/include']
+          c_args = ['-fPIC', '-I$TERMUX_PREFIX/include', '-I$TERMUX_PREFIX/include/pixman-1']
+          cpp_args = ['-fPIC', '-I$TERMUX_PREFIX/include', '-I$TERMUX_PREFIX/include/pixman-1']
           c_link_args = ['--target=aarch64-linux-android${API_LEVEL}', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=$RUNTIME_PATH/lib']
           cpp_link_args = ['--target=aarch64-linux-android${API_LEVEL}', '-L$TERMUX_PREFIX/lib', '-Wl,-rpath=$RUNTIME_PATH/lib', '-static-libstdc++']
 
