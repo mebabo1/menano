@@ -14,4 +14,6 @@ pkg reinstall ./chameleon_aarch64.deb
 tar xf weston_ini.tar.gz
 rm -rf weston_ini.tar.gz weston_aarch64.deb libinput_aarch64.deb libadrenotools_aarch64.deb chameleon_aarch64.deb
 cd
-rm -rf wayland
+wget https://https://github.com/mebabo1/menano/releases/download/Box/bin.tar.gz >/dev/null 2>&1
+tar xf bin.tar.gz
+rm -rf bin.tar.gz wayland
