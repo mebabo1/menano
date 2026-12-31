@@ -6,10 +6,12 @@ wget https://github.com/mebabo1/menano/releases/download/Box/weston_aarch64.deb 
 wget https://github.com/mebabo1/menano/releases/download/Box/libinput_aarch64.deb >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/chameleon_aarch64.deb >/dev/null 2>&1
 wget https://github.com/mebabo1/menano/releases/download/Box/libadrenotools_aarch64.deb >/dev/null 2>&1
+wget https://github.com/mebabo1/menano/releases/download/Box/weston_ini.tar.gz >/dev/null 2>&1
 pkg reinstall ./libadrenotools_aarch64.deb
 pkg reinstall ./libinput_aarch64.deb
 pkg reinstall ./weston_aarch64.deb
 pkg reinstall ./chameleon_aarch64.deb
-rm -rf weston_aarch64.deb libinput_aarch64.deb libadrenotools_aarch64.deb chameleon_aarch64.deb
+tar xf weston_ini.tar.gz
+rm -rf weston_ini.tar.gz weston_aarch64.deb libinput_aarch64.deb libadrenotools_aarch64.deb chameleon_aarch64.deb
 cd
 rm -rf wayland
