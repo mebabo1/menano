@@ -1,0 +1,15 @@
+diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
+index 1cf3efc1d5b..d05729e3b1b 100644
+--- a/dlls/ntdll/unix/virtual.c
++++ b/dlls/ntdll/unix/virtual.c
+@@ -100,6 +100,10 @@
+ #include "unix_private.h"
+ #include "wine/debug.h"
+ 
++#ifdef __ANDROID__
++#include "../../android/shm_utils/shm_utils.h"
++#endif
++
+ WINE_DEFAULT_DEBUG_CHANNEL(virtual);
+ WINE_DECLARE_DEBUG_CHANNEL(module);
+ WINE_DECLARE_DEBUG_CHANNEL(virtual_ranges);
