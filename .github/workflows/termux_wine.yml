@@ -9,9 +9,9 @@ on:
         default: 'proton'
         type: choice
         options:
-        - proton
+        - experimental
         - staging
-        - winearm64ec
+        - Proton
       wine_version:
         description: 'Wine 版本 (例如 9.22，或 latest)'
         required: false
@@ -154,7 +154,7 @@ jobs:
           cd ${{ env.WINE_SOURCE_DIR }}
 
           case "$WINE_BRANCH" in
-            winearm64ec)
+            Proton)
               echo "Processing protonarm64ec branch"
 
               git clone -b "proton_11.0" https://github.com/ValveSoftware/wine.git source
@@ -175,10 +175,10 @@ jobs:
               fi
               WINE_VERSION_ACTUAL=$(git describe --tags --abbrev=0 2>/dev/null || echo "$WINE_VERSION")
               ;;
-            proton)
+            experimental)
               echo "Processing Proton branch"
 
-              git clone -b "bleeding-edge" https://github.com/ziad9267/wine.git source
+              git clone -b "experimental_11.0" https://github.com/ValveSoftware/wine.git source
               cd source
               git config advice.detachedHead false
               if [ "$WINE_VERSION" != "latest" ]; then
